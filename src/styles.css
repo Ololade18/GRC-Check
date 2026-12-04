@@ -1302,3 +1302,59 @@ button.bk-front{ appearance: none; -webkit-appearance: none; border: 0; margin: 
 .legend-note{color:var(--muted);font-size:.9rem;margin-top:1.25rem}
 .btn[disabled]{opacity:.5;cursor:not-allowed}
 @media (max-width:560px){.risk-top{flex-direction:column;gap:.5rem}}
+
+/* v33 readiness overview */
+.trk-dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.75rem}
+.trk input[type=date]{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.5rem .65rem;max-width:100%;box-sizing:border-box;min-width:0}
+.ov section{margin-top:2rem}
+.ov-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:1rem}
+.ov-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.25rem;display:grid;gap:.4rem}
+.ov-card strong{font-size:2.25rem;font-weight:800;line-height:1;color:var(--gold)}
+.ov-card span{color:var(--muted);font-size:.9375rem}
+.ov-bar{height:.55rem;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden;min-width:5rem}
+.ov-bar div{height:100%;border-radius:999px}
+.ov-flags,.ov-rows{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
+.ov-flags li{display:flex;gap:.9rem;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.9rem 1.1rem}
+.ov-flags p{margin:.2rem 0 0;color:var(--muted);font-size:.9375rem}
+.ov-flags div{min-width:0}
+.ov-rows li{display:grid;grid-template-columns:minmax(8rem,12rem) 1fr auto;gap:.9rem;align-items:center}
+.ov-rows span small{display:block;color:var(--muted);font-size:.8125rem}
+.ov-rows em{font-style:normal;font:500 .8125rem var(--font-mono,monospace);color:var(--muted);white-space:nowrap}
+.ov-sub{color:var(--muted);margin:.25rem 0 1rem}
+@media (max-width:560px){.ov-flags li{flex-direction:column;gap:.5rem}.ov-rows li{grid-template-columns:1fr auto;}.ov-rows li .ov-bar{grid-column:1/-1;order:3}}
+
+/* v34 navigation: grouped menus, theme toggle beside the hamburger */
+.nav .navhead{display:none}
+.nav .tt{order:99;margin-left:auto}
+@media (max-width:760px){
+  .nav{align-items:center}
+  .nav a.lbl{margin-right:auto}
+  .nav .tt{order:2;margin-left:0}
+  .nav .menu{order:3;margin-left:.5rem}
+  .nav .navlinks{order:4}
+  .nav .navtools{display:contents}
+  .nav .navhead{display:block;margin:.9rem 0 .1rem 1rem;font:500 .75rem var(--font-mono,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .nav .toolbtn{display:none}
+  .nav .toolmenu{display:contents}
+  .nav .navlinks a{padding:.7rem 1rem}
+}
+@media (min-width:761px){
+  .nav .navtools.current .toolbtn{background:var(--wine);border-color:var(--wine);color:var(--on-wine);font-weight:600}
+}
+
+/* v34 risk register, plain-language layout */
+.risk-how{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.4rem;margin:1.5rem 0}
+.risk-how h2{margin:0 0 .5rem;font-size:1.1rem}
+.risk-how ol{margin:0;padding-left:1.2rem;display:grid;gap:.5rem}
+.risk-band{margin-top:2.25rem}
+.risk-band h2{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin:0}
+.risk-band h2 small{font:500 .875rem var(--font-mono,monospace);color:var(--muted)}
+.rb-sub{margin:.3rem 0 1rem;color:var(--muted)}
+.risk{gap:.6rem}
+.risk-t{font-weight:600}
+.risk-fix,.risk-why{margin:0;font-size:.9375rem}
+.risk-why{color:var(--muted)}
+.risk-edit summary{cursor:pointer;color:var(--gold);font-size:.9375rem;padding:.25rem 0}
+.risk-edit .risk-f{margin-top:.75rem}
+.risk-closed{margin-top:2.25rem}
+.risk-closed summary{cursor:pointer;font-weight:600;margin-bottom:1rem}

@@ -12,6 +12,7 @@ import {
 import Docs from './Docs.jsx';
 import Terms from './Terms.jsx';
 import Risks from './Risks.jsx';
+import Overview from './Overview.jsx';
 import Landing from './Landing.jsx';
 
 const KEY = 'start-here-v1';
@@ -108,15 +109,27 @@ function Nav({ theme, onTheme, page, onHome }) {
     ['/ai-vendor', 'AI vendor check'],
   ];
   const [open, setOpen] = useState(false);
-  const [tools, setTools] = useState(false);
+  const [tools, setTools] = useState('');
+  const groups = [
+    {
+      id: 'plan',
+      label: 'My plan',
+      items: [
+        ['/#overview', 'Readiness overview', page === 'overview'],
+        ['/#risks', 'Risk register', page === 'risks'],
+        ['/#policies', 'Policy generator', page === 'docs'],
+      ],
+    },
+    { id: 'tools', label: 'Tools', items: links.map(([h, t]) => [h, t, false]) },
+  ];
   useEffect(() => {
     const close = () => {
       setOpen(false);
-      setTools(false);
+      setTools('');
     };
     const key = (e) => e.key === 'Escape' && close();
     const away = (e) => {
-      if (!e.target.closest || !e.target.closest('.navtools')) setTools(false);
+      if (!e.target.closest || !e.target.closest('.navtools')) setTools('');
     };
     window.addEventListener('hashchange', close);
     window.addEventListener('keydown', key);
@@ -146,39 +159,36 @@ function Nav({ theme, onTheme, page, onHome }) {
         <span className="lbl-word">ÌLÀNÀ</span>
         <svg className="lbl-mark" viewBox="4 2 112 112" aria-hidden="true" focusable="false"><mask id="lm" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120"><rect width="120" height="120" fill="#fff"/><g stroke="#000" strokeLinecap="round" fill="none"><path d="M60 90v11" strokeWidth="6.5"/><path d="M60 72v10" strokeWidth="5.2"/><path d="M60 56v9" strokeWidth="4"/></g></mask><path d="M42 106 L53 42 H67 L78 106 Z" mask="url(#lm)"/><path className="lm-h" d="M26 42H94"/><path className="lm-a" d="M45 13 L63 26"/></svg>
       </a>
+      <button type="button" className="tt" onClick={onTheme} aria-label={'Switch to ' + (theme === 'light' ? 'dark' : 'light') + ' theme'}>
+        {theme === 'light' ? MOON : SUN}
+      </button>
       <button type="button" className="menu" aria-expanded={open} aria-controls="navlinks" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen((o) => !o)}>
         <span />
         <span />
         <span />
       </button>
       <div className="navlinks" id="navlinks" onClick={(e) => e.target.closest('a') && setOpen(false)}>
-      <a href="/" aria-current={page === 'start' ? 'page' : undefined}>
-        Start here
-      </a>
-      <a href="/#policies" aria-current={page === 'docs' ? 'page' : undefined}>
-        Policy generator
-      </a>
-      <a href="/#risks" aria-current={page === 'risks' ? 'page' : undefined}>
-        Risk register
-      </a>
-      <a href="/#terms" aria-current={page === 'terms' ? 'page' : undefined}>
-        Terms
-      </a>
-      <div className={'navtools' + (tools ? ' open' : '')}>
-        <button type="button" className="toolbtn" aria-haspopup="true" aria-expanded={tools} onClick={() => setTools((t) => !t)}>
-          Tools
-        </button>
-        <div className="toolmenu">
-          {links.map(([h, t]) => (
-            <a key={h} href={h}>
-              {t}
-            </a>
-          ))}
-        </div>
-      </div>
-      <button type="button" className="tt" onClick={onTheme} aria-label={'Switch to ' + (theme === 'light' ? 'dark' : 'light') + ' theme'}>
-        {theme === 'light' ? MOON : SUN}
-      </button>
+        <a href="/" aria-current={page === 'start' ? 'page' : undefined}>
+          Start here
+        </a>
+        {groups.map((g) => (
+          <div key={g.id} className={'navtools' + (tools === g.id ? ' open' : '') + (g.items.some((i) => i[2]) ? ' current' : '')}>
+            <span className="navhead">{g.label}</span>
+            <button type="button" className="toolbtn" aria-haspopup="true" aria-expanded={tools === g.id} onClick={() => setTools((t) => (t === g.id ? '' : g.id))}>
+              {g.label}
+            </button>
+            <div className="toolmenu">
+              {g.items.map(([h, t, cur]) => (
+                <a key={h} href={h} aria-current={cur ? 'page' : undefined}>
+                  {t}
+                </a>
+              ))}
+            </div>
+          </div>
+        ))}
+        <a href="/#terms" aria-current={page === 'terms' ? 'page' : undefined}>
+          Terms
+        </a>
       </div>
     </nav>
   );
@@ -362,7 +372,7 @@ const STATUSES = [
 ];
 const statusLabel = (v) => (STATUSES.find((x) => x[0] === v) || STATUSES[0])[1];
 
-function ActionItem({ item, done, onToggle, existing, vis, status, tnote, tdate, onStatus, onNote }) {
+function ActionItem({ item, done, onToggle, existing, vis, status, tnote, tdate, tev, trv, onStatus, onNote, onField }) {
   const mapped = vis.filter((f) => item.fw[f.id]);
   return (
     <li className={'act' + (done ? ' done' : '')}>
@@ -438,6 +448,16 @@ function ActionItem({ item, done, onToggle, existing, vis, status, tnote, tdate,
                 <span>Your note (owner, date, link to evidence)</span>
                 <textarea rows={2} value={tnote || ''} onChange={(e) => onNote(e.target.value)} />
               </label>
+              <div className="trk-dates">
+                <label>
+                  <span>Evidence dated</span>
+                  <input type="date" value={tev || ''} onChange={(e) => onField('ev', e.target.value)} />
+                </label>
+                <label>
+                  <span>Review by</span>
+                  <input type="date" value={trv || ''} onChange={(e) => onField('rv', e.target.value)} />
+                </label>
+              </div>
               {tdate && <p className="trk-d">Status last changed {tdate}</p>}
             </div>
             <h4>How to do it</h4>
@@ -503,11 +523,15 @@ function Plan({ state, setState, onEdit }) {
       t: { ...(s.t || {}), [id]: { ...((s.t || {})[id] || {}), s: st, at: today() } },
     }));
   const setTNote = (id, n) => setState((s) => ({ ...s, t: { ...(s.t || {}), [id]: { ...((s.t || {})[id] || {}), n } } }));
+  const setField = (id, k, v) => setState((s) => ({ ...s, t: { ...(s.t || {}), [id]: { ...((s.t || {})[id] || {}), [k]: v } } }));
   const toggle = (id) => setStatus(id, state.d[id] ? 'todo' : 'done');
   const aprops = (x) => ({
     status: state.d[x.id] ? 'done' : (T[x.id] && T[x.id].s) || 'todo',
     tnote: T[x.id] && T[x.id].n,
     tdate: T[x.id] && T[x.id].at,
+    tev: T[x.id] && T[x.id].ev,
+    trv: T[x.id] && T[x.id].rv,
+    onField: (k, v) => setField(x.id, k, v),
     onStatus: (v) => setStatus(x.id, v),
     onNote: (v) => setTNote(x.id, v),
   });
@@ -562,7 +586,7 @@ function Plan({ state, setState, onEdit }) {
   };
 
   const csv = () => {
-    const head = ['Phase', 'Action', 'Effort', 'Suggested owner', 'Status', 'Your note', 'Status last changed', 'Why it is needed', 'If you do not do it', 'Evidence to keep', 'UK GDPR', 'Cyber Essentials', 'ISO 27001', 'ISO 42001'];
+    const head = ['Phase', 'Action', 'Effort', 'Suggested owner', 'Status', 'Your note', 'Status last changed', 'Evidence dated', 'Review by', 'Why it is needed', 'If you do not do it', 'Evidence to keep', 'UK GDPR', 'Cyber Essentials', 'ISO 27001', 'ISO 42001'];
     const rows = plan.map((x) =>
       [
         PHASES.find((p) => p.id === x.phase).title,
@@ -572,6 +596,8 @@ function Plan({ state, setState, onEdit }) {
         statusLabel(state.d[x.id] ? 'done' : (T[x.id] && T[x.id].s) || 'todo'),
         (T[x.id] && T[x.id].n) || '',
         (T[x.id] && T[x.id].at) || '',
+        (T[x.id] && T[x.id].ev) || '',
+        (T[x.id] && T[x.id].rv) || '',
         x.basis.badges.map((b) => b.label).join(' and '),
         x.basis.risk,
         x.evidence,
@@ -767,6 +793,9 @@ function Plan({ state, setState, onEdit }) {
           <a className="btn primary linkbtn" href="/#policies">
             Generate starter documents
           </a>
+          <a className="btn linkbtn" href="/#overview">
+            See your readiness overview
+          </a>
           <a className="btn linkbtn" href="/#risks">
             See your risk register
           </a>
@@ -859,6 +888,7 @@ export default function App() {
   const docsView = hash === '#policies';
   const termsView = hash === '#terms';
   const risksView = hash === '#risks';
+  const overviewView = hash === '#overview';
   const goHome = () => setState((s) => ({ ...s, step: 'intro' }));
 
   const leaveDocs = () => {
@@ -870,6 +900,8 @@ export default function App() {
   let landing = false;
   if (termsView) {
     view = <Terms onBack={leaveDocs} />;
+  } else if (overviewView) {
+    view = <Overview state={state} onBack={leaveDocs} />;
   } else if (risksView) {
     view = <Risks state={state} setState={setState} onBack={leaveDocs} />;
   } else if (docsView) {
@@ -917,7 +949,7 @@ export default function App() {
     <>
       <header className="topbar">
         <div className="topbar-in">
-          <Nav theme={theme} onTheme={toggleTheme} page={termsView ? 'terms' : docsView ? 'docs' : risksView ? 'risks' : 'start'} onHome={goHome} />
+          <Nav theme={theme} onTheme={toggleTheme} page={termsView ? 'terms' : docsView ? 'docs' : risksView ? 'risks' : overviewView ? 'overview' : 'start'} onHome={goHome} />
         </div>
       </header>
       <div className="wrap">
