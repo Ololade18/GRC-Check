@@ -13,15 +13,14 @@ export const QUESTIONS = [
   {
     id: 'size',
     q: 'How many people work in your business?',
-    help: 'Include staff, directors and regular contractors. Larger organisations get a plan that checks existing controls instead of building from scratch.',
+    help: 'Include staff, directors and regular contractors. Organisations with 250 or more people get a plan that checks existing controls instead of building from scratch, and the 250 line also matters for some record-keeping rules.',
     type: 'single',
     options: [
-      { v: 's1', label: '1 to 5' },
-      { v: 's2', label: '6 to 25' },
-      { v: 's3', label: '26 to 100' },
-      { v: 's4', label: '101 to 500' },
-      { v: 's5', label: '501 to 2,000' },
-      { v: 's6', label: 'More than 2,000' },
+      { v: 'b1', label: '1 to 9' },
+      { v: 'b2', label: '10 to 49' },
+      { v: 'b3', label: '50 to 249' },
+      { v: 'b4', label: '250 to 999' },
+      { v: 'b5', label: '1,000 or more' },
     ],
   },
   {
@@ -195,8 +194,8 @@ export function visibleFrameworks(a) {
   });
 }
 
-export const isLarge = (a) => a.size === 's5' || a.size === 's6';
-const midOrAbove = (a) => ['s3', 's4', 's5', 's6'].includes(a.size);
+export const isLarge = (a) => a.size === 'b4' || a.size === 'b5';
+const midOrAbove = (a) => ['b2', 'b3', 'b4', 'b5'].includes(a.size);
 
 export function assessFrameworks(a) {
   const out = {};
@@ -209,7 +208,7 @@ export function assessFrameworks(a) {
     out.ukgdpr = {
       tone: 'now',
       label: 'Required by law',
-      why: what + (isLarge(a) ? ' At your scale, check whether you must appoint a Data Protection Officer (Art. 37) and keep full records of processing.' : ''),
+      why: what + (isLarge(a) ? ' At your scale, check whether you must appoint a Data Protection Officer (Art. 37) and keep full records of processing.' : ' Under 250 people you get limited relief from keeping a full record of processing (Art. 30(5)), but not if your processing is regular, risky, or includes special category or criminal data, so most organisations still keep one.'),
     };
   } else {
     out.ukgdpr = {

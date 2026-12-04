@@ -175,7 +175,7 @@ export default function Landing({ onStart, hasAnswers, onResume }) {
             <article className="card" style={{ '--c': 'var(--t-iso27001)' }}>
               <div className="ic">4</div>
               <h3>Larger organisations too</h3>
-              <p>With 500 or more staff, the plan checks what you already have instead of starting from scratch.</p>
+              <p>With 250 or more staff, the plan checks what you already have instead of starting from scratch.</p>
             </article>
             <article className="card" style={{ '--c': 'var(--t-iso42001)' }}>
               <div className="ic">5</div>

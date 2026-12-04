@@ -28,7 +28,7 @@ const regulators = (a) => {
   return r.length ? r.join(' and ') : 'the data protection regulator';
 };
 
-const isLarge = (a) => a.size === 's5' || a.size === 's6';
+const isLarge = (a) => a.size === 'b4' || a.size === 'b5';
 
 // "Who this is for": a short audience section placed after Purpose and Scope.
 const whoFor = (a, d, kind) => {

@@ -11,6 +11,7 @@ import {
 } from './data.js';
 import Docs from './Docs.jsx';
 import Terms from './Terms.jsx';
+import Risks from './Risks.jsx';
 import Landing from './Landing.jsx';
 
 const KEY = 'start-here-v1';
@@ -25,6 +26,7 @@ function migrate(a) {
   if (typeof out.data === 'string') out.data = out.data === 'customers' ? ['individuals'] : out.data === 'staff' ? ['staff'] : ['none'];
   if (typeof out.region === 'string') out.region = out.region === 'ukeu' ? ['uk', 'eu'] : ['uk'];
   if (Array.isArray(out.sells) && out.sells.length === 0) out.sells = ['none'];
+  if (typeof out.size === 'string' && /^s[1-6]$/.test(out.size)) delete out.size; // old bands: ask again
   if (Object.keys(out).length > 0 && out.policies === undefined) out.policies = ['none'];
   return out;
 }
@@ -35,13 +37,17 @@ function load() {
     if (raw) {
       const s = JSON.parse(raw);
       if (s && typeof s === 'object') {
-        return { a: migrate(s.a || {}), d: s.d || {}, step: s.step || 'intro', qi: s.qi || 0 };
+        const hadOld = typeof (s.a || {}).size === 'string' && /^s[1-6]$/.test(s.a.size);
+        const a = migrate(s.a || {});
+        // Size bands changed in v30: send returning users back to question 1 so the plan is built on the new bands.
+        if (hadOld) return { a, d: s.d || {}, t: s.t || {}, r: s.r || {}, step: 'intake', qi: 0 };
+        return { a, d: s.d || {}, t: s.t || {}, r: s.r || {}, step: s.step || 'intro', qi: s.qi || 0 };
       }
     }
   } catch (e) {
     /* storage unavailable */
   }
-  return { a: {}, d: {}, step: 'intro', qi: 0 };
+  return { a: {}, d: {}, t: {}, r: {}, step: 'intro', qi: 0 };
 }
 
 function save(s) {
@@ -151,6 +157,9 @@ function Nav({ theme, onTheme, page, onHome }) {
       </a>
       <a href="/#policies" aria-current={page === 'docs' ? 'page' : undefined}>
         Policy generator
+      </a>
+      <a href="/#risks" aria-current={page === 'risks' ? 'page' : undefined}>
+        Risk register
       </a>
       <a href="/#terms" aria-current={page === 'terms' ? 'page' : undefined}>
         Terms
@@ -344,7 +353,16 @@ function FwTag({ id }) {
   return <span className={'tag t-' + id}>{f.short}</span>;
 }
 
-function ActionItem({ item, done, onToggle, existing, vis }) {
+const STATUSES = [
+  ['todo', 'Not started'],
+  ['doing', 'In progress'],
+  ['blocked', 'Blocked'],
+  ['done', 'Done'],
+  ['na', 'Not applicable'],
+];
+const statusLabel = (v) => (STATUSES.find((x) => x[0] === v) || STATUSES[0])[1];
+
+function ActionItem({ item, done, onToggle, existing, vis, status, tnote, tdate, onStatus, onNote }) {
   const mapped = vis.filter((f) => item.fw[f.id]);
   return (
     <li className={'act' + (done ? ' done' : '')}>
@@ -365,6 +383,7 @@ function ActionItem({ item, done, onToggle, existing, vis }) {
                   {b.label}
                 </span>
               ))}
+              {status && status !== 'todo' && status !== 'done' && <span className={'chip st st-' + status}>{statusLabel(status)}</span>}
               <span className="chip">{item.effort}</span>
               <span className="chip">{item.owner}</span>
               {existing && <span className="chip have">You have this: review it</span>}
@@ -404,6 +423,23 @@ function ActionItem({ item, done, onToggle, existing, vis }) {
                 )}
               </>
             )}
+            <div className="trk">
+              <label>
+                <span>Status</span>
+                <select value={status || 'todo'} onChange={(e) => onStatus(e.target.value)}>
+                  {STATUSES.map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="trk-n">
+                <span>Your note (owner, date, link to evidence)</span>
+                <textarea rows={2} value={tnote || ''} onChange={(e) => onNote(e.target.value)} />
+              </label>
+              {tdate && <p className="trk-d">Status last changed {tdate}</p>}
+            </div>
             <h4>How to do it</h4>
             <ol>
               {item.how.map((h) => (
@@ -439,8 +475,13 @@ function Plan({ state, setState, onEdit }) {
   const fw = useMemo(() => assessFrameworks(a), [a]);
   const vis = useMemo(() => visibleFrameworks(a), [a]);
   const plan = useMemo(() => buildPlan(a), [a]);
-  const doneCount = plan.filter((x) => state.d[x.id]).length;
-  const pct = plan.length ? Math.round((doneCount / plan.length) * 100) : 0;
+  const T = state.t || {};
+  const isNa = (id) => T[id] && T[id].s === 'na';
+  const counted = plan.filter((x) => !isNa(x.id));
+  const naCount = plan.length - counted.length;
+  const doneCount = counted.filter((x) => state.d[x.id]).length;
+  const doingCount = counted.filter((x) => !state.d[x.id] && T[x.id] && (T[x.id].s === 'doing' || T[x.id].s === 'blocked')).length;
+  const pct = counted.length ? Math.round((doneCount / counted.length) * 100) : 0;
   const nowList = vis.filter((f) => fw[f.id].tone === 'now').map((f) => f.short);
   const goals = (Array.isArray(a.goal) ? a.goal : []).map((g) => GOAL_LINES[g]).filter(Boolean);
   const goalText = goals.length ? goals.map((g, i) => (i === 0 ? g : g.charAt(0).toLowerCase() + g.slice(1))).join('; ') : 'Get organised';
@@ -454,7 +495,58 @@ function Plan({ state, setState, onEdit }) {
   const verifyItems = shown.filter(isVerify);
   const buildItems = shown.filter((x) => !isVerify(x));
 
-  const toggle = (id) => setState((s) => ({ ...s, d: { ...s.d, [id]: !s.d[id] } }));
+  const today = () => new Date().toISOString().slice(0, 10);
+  const setStatus = (id, st) =>
+    setState((s) => ({
+      ...s,
+      d: { ...s.d, [id]: st === 'done' },
+      t: { ...(s.t || {}), [id]: { ...((s.t || {})[id] || {}), s: st, at: today() } },
+    }));
+  const setTNote = (id, n) => setState((s) => ({ ...s, t: { ...(s.t || {}), [id]: { ...((s.t || {})[id] || {}), n } } }));
+  const toggle = (id) => setStatus(id, state.d[id] ? 'todo' : 'done');
+  const aprops = (x) => ({
+    status: state.d[x.id] ? 'done' : (T[x.id] && T[x.id].s) || 'todo',
+    tnote: T[x.id] && T[x.id].n,
+    tdate: T[x.id] && T[x.id].at,
+    onStatus: (v) => setStatus(x.id, v),
+    onNote: (v) => setTNote(x.id, v),
+  });
+
+  const saveFile = () => {
+    try {
+      const data = { app: 'ilana', version: 1, savedAt: new Date().toISOString(), a: state.a, d: state.d, t: state.t || {}, r: state.r || {} };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const el = document.createElement('a');
+      el.href = url;
+      el.download = 'ilana-progress-' + today() + '.json';
+      document.body.appendChild(el);
+      el.click();
+      el.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNote('Progress file saved. Keep it somewhere safe: it holds your answers and plan status.');
+    } catch (e) {
+      setNote('Download was blocked in this browser.');
+    }
+  };
+  const loadFile = (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const j = JSON.parse(String(r.result));
+        if (!j || j.app !== 'ilana' || typeof j.a !== 'object' || j.a === null) throw new Error('bad');
+        setState({ a: migrate(j.a), d: j.d && typeof j.d === 'object' ? j.d : {}, t: j.t && typeof j.t === 'object' ? j.t : {}, r: j.r && typeof j.r === 'object' ? j.r : {}, step: 'plan', qi: 0 });
+        setNote('Progress loaded.');
+      } catch (err) {
+        setNote('That file is not an ÌLÀNÀ progress file, so nothing was changed.');
+      }
+    };
+    r.onerror = () => setNote('The file could not be read.');
+    r.readAsText(f);
+  };
 
   const planText = () => {
     const lines = ['My 90-day plan', ''];
@@ -462,7 +554,7 @@ function Plan({ state, setState, onEdit }) {
       lines.push(p.title.toUpperCase());
       plan
         .filter((x) => x.phase === p.id)
-        .forEach((x) => lines.push((state.d[x.id] ? '[x] ' : '[ ] ') + x.title + ' (' + x.owner + ', ' + x.effort.toLowerCase() + '; ' + x.basis.badges.map((b) => b.label).join(' and ').toLowerCase() + ')'));
+        .forEach((x) => lines.push((state.d[x.id] ? '[x] ' : isNa(x.id) ? '[-] ' : '[ ] ') + x.title + ' (' + x.owner + ', ' + x.effort.toLowerCase() + '; ' + x.basis.badges.map((b) => b.label).join(' and ').toLowerCase() + ')'));
       lines.push('');
     });
     lines.push('Guidance only, not legal advice.');
@@ -470,14 +562,16 @@ function Plan({ state, setState, onEdit }) {
   };
 
   const csv = () => {
-    const head = ['Phase', 'Action', 'Effort', 'Suggested owner', 'Done', 'Why it is needed', 'If you do not do it', 'Evidence to keep', 'UK GDPR', 'Cyber Essentials', 'ISO 27001', 'ISO 42001'];
+    const head = ['Phase', 'Action', 'Effort', 'Suggested owner', 'Status', 'Your note', 'Status last changed', 'Why it is needed', 'If you do not do it', 'Evidence to keep', 'UK GDPR', 'Cyber Essentials', 'ISO 27001', 'ISO 42001'];
     const rows = plan.map((x) =>
       [
         PHASES.find((p) => p.id === x.phase).title,
         x.title,
         x.effort,
         x.owner,
-        state.d[x.id] ? 'Yes' : 'No',
+        statusLabel(state.d[x.id] ? 'done' : (T[x.id] && T[x.id].s) || 'todo'),
+        (T[x.id] && T[x.id].n) || '',
+        (T[x.id] && T[x.id].at) || '',
         x.basis.badges.map((b) => b.label).join(' and '),
         x.basis.risk,
         x.evidence,
@@ -528,7 +622,7 @@ function Plan({ state, setState, onEdit }) {
       setTimeout(() => setArmed(false), 4000);
       return;
     }
-    setState({ a: {}, d: {}, step: 'intro', qi: 0 });
+    setState({ a: {}, d: {}, t: {}, r: {}, step: 'intro', qi: 0 });
   };
 
   return (
@@ -550,7 +644,7 @@ function Plan({ state, setState, onEdit }) {
         <section className="largebox" aria-labelledby="lg-h">
           <h2 id="lg-h">At your size, treat this as a gap check</h2>
           <p>
-            An organisation with more than 500 people usually has policies and a compliance function already. The basics below are grouped as things to verify, and the plan focuses on what is likely to be missing or thin. For a deeper check, start with these tools:
+            An organisation with 250 or more people usually has policies and a compliance function already. The basics below are grouped as things to verify, and the plan focuses on what is likely to be missing or thin. For a deeper check, start with these tools:
           </p>
           <div className="tools">
             <a href="/readiness-check">
@@ -599,12 +693,12 @@ function Plan({ state, setState, onEdit }) {
       <section aria-labelledby="plan-h">
         <div className="sumrow">
           <h2 id="plan-h">Your 90-day plan</h2>
-          <div className="meter-wrap" aria-label={doneCount + ' of ' + plan.length + ' actions done'}>
+          <div className="meter-wrap" aria-label={doneCount + ' of ' + counted.length + ' actions done'}>
             <div className="meter">
               <div style={{ width: pct + '%' }} />
             </div>
             <span className="count">
-              {doneCount} of {plan.length} done
+              {doneCount} of {counted.length} done{doingCount > 0 ? ', ' + doingCount + ' under way' : ''}{naCount > 0 ? ', ' + naCount + ' not applicable' : ''}
             </span>
           </div>
         </div>
@@ -642,7 +736,7 @@ function Plan({ state, setState, onEdit }) {
               </h3>
               <ul className="acts">
                 {items.map((x) => (
-                  <ActionItem key={x.id} item={x} done={Boolean(state.d[x.id])} onToggle={() => toggle(x.id)} existing={covered(x)} vis={vis} />
+                  <ActionItem key={x.id} item={x} done={Boolean(state.d[x.id])} onToggle={() => toggle(x.id)} existing={covered(x)} vis={vis} {...aprops(x)} />
                 ))}
               </ul>
             </div>
@@ -657,7 +751,7 @@ function Plan({ state, setState, onEdit }) {
             </summary>
             <ul className="acts">
               {verifyItems.map((x) => (
-                <ActionItem key={x.id} item={x} done={Boolean(state.d[x.id])} onToggle={() => toggle(x.id)} existing={covered(x)} vis={vis} />
+                <ActionItem key={x.id} item={x} done={Boolean(state.d[x.id])} onToggle={() => toggle(x.id)} existing={covered(x)} vis={vis} {...aprops(x)} />
               ))}
             </ul>
           </details>
@@ -672,6 +766,9 @@ function Plan({ state, setState, onEdit }) {
         <div className="row">
           <a className="btn primary linkbtn" href="/#policies">
             Generate starter documents
+          </a>
+          <a className="btn linkbtn" href="/#risks">
+            See your risk register
           </a>
         </div>
       </section>
@@ -705,6 +802,13 @@ function Plan({ state, setState, onEdit }) {
         <button className="btn" onClick={download}>
           Download CSV
         </button>
+        <button className="btn" onClick={saveFile}>
+          Save progress file
+        </button>
+        <label className="btn filebtn">
+          Load progress file
+          <input type="file" accept="application/json,.json" onChange={loadFile} />
+        </label>
         <button className="btn" onClick={onEdit}>
           Edit my answers
         </button>
@@ -754,6 +858,7 @@ export default function App() {
 
   const docsView = hash === '#policies';
   const termsView = hash === '#terms';
+  const risksView = hash === '#risks';
   const goHome = () => setState((s) => ({ ...s, step: 'intro' }));
 
   const leaveDocs = () => {
@@ -765,6 +870,8 @@ export default function App() {
   let landing = false;
   if (termsView) {
     view = <Terms onBack={leaveDocs} />;
+  } else if (risksView) {
+    view = <Risks state={state} setState={setState} onBack={leaveDocs} />;
   } else if (docsView) {
     view = (
       <Docs
@@ -787,7 +894,7 @@ export default function App() {
       <Landing
         region={state.a && state.a.region}
         hasAnswers={hasAnswers}
-        onStart={() => setState({ a: {}, d: {}, step: 'intake', qi: 0 })}
+        onStart={() => setState({ a: {}, d: {}, t: {}, r: {}, step: 'intake', qi: 0 })}
         onResume={() => setState((s) => ({ ...s, step: complete ? 'plan' : 'intake' }))}
       />
     );
@@ -810,7 +917,7 @@ export default function App() {
     <>
       <header className="topbar">
         <div className="topbar-in">
-          <Nav theme={theme} onTheme={toggleTheme} page={termsView ? 'terms' : docsView ? 'docs' : 'start'} onHome={goHome} />
+          <Nav theme={theme} onTheme={toggleTheme} page={termsView ? 'terms' : docsView ? 'docs' : risksView ? 'risks' : 'start'} onHome={goHome} />
         </div>
       </header>
       <div className="wrap">
