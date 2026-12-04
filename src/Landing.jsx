@@ -1,4 +1,5 @@
 import React from 'react';
+import Book from './Book.jsx';
 
 // Front page. Shown before the questions. Start buttons open the intake.
 export default function Landing({ onStart, hasAnswers, onResume }) {
@@ -43,92 +44,23 @@ export default function Landing({ onStart, hasAnswers, onResume }) {
   return (
     <div className="lp">
       {/* Hero */}
-      <section className="hero">
+      <section className="hero bkhero">
         <div className="lpw">
-          <div>
+          <div className="bkintro">
             <p className="dictpill">
               <b>ÌLÀNÀ</b> <span className="mono">/ee-LAH-nah/</span> <em>noun, Yoruba</em> <span>A path; a way forward. Guidance.</span>
             </p>
-            <h1>
-              Do it once, <span>cover many.</span>
-            </h1>
-            <p className="ask">Where do I start with security, data protection and AI?</p>
-            <p className="lede">
-              {joined.charAt(0).toUpperCase() + joined.slice(1)} overlap heavily. Answer 14 plain questions and get one 90-day plan that shows which you need and which actions cover several at once.
-            </p>
-            <Cta />
-            <ul className="proof">
-              <li>Free</li>
-              <li>No sign-up</li>
-              <li>About 3 minutes</li>
-              <li>Nothing leaves your browser</li>
-            </ul>
           </div>
-
-          <div className="mock" aria-label="Example of the plan">
-            <div className="panel">
-              <div className="panel-head">
-                <h3>What applies to you</h3>
-                <span>Example</span>
-              </div>
-              <div className="verdicts">
-                {uk && (
-                  <div className="v" style={{ '--c': 'var(--t-ukgdpr)' }}>
-                    <small>UK law</small>
-                    <b>UK GDPR</b>
-                    <i>Required by law</i>
-                  </div>
-                )}
-                {ng && (
-                  <div className="v" style={{ '--c': 'var(--t-ndpa)' }}>
-                    <small>Nigerian law</small>
-                    <b>NDPA</b>
-                    <i>Required by law</i>
-                  </div>
-                )}
-                {uk && (
-                  <div className="v" style={{ '--c': 'var(--t-ce)' }}>
-                    <small>UK scheme</small>
-                    <b>Cyber Essentials</b>
-                    <i>Do now</i>
-                  </div>
-                )}
-                <div className="v" style={{ '--c': 'var(--t-iso27001)' }}>
-                  <small>Standard</small>
-                  <b>ISO 27001</b>
-                  <i>Plan next</i>
-                </div>
-              </div>
-              <div className="actmock">
-                <strong>Turn on multi-factor authentication</strong>
-                <div className="tags">
-                  <span className="tag basis" style={{ '--c': 'var(--t-ukgdpr)' }}>
-                    Supports a legal duty
-                  </span>
-                  <span className="tag basis" style={{ '--c': 'var(--t-iso27001)' }}>
-                    Contract, tender or audit
-                  </span>
-                  <span className="tag" style={{ '--c': 'var(--t-ukgdpr)' }}>
-                    UK GDPR
-                  </span>
-                  <span className="tag" style={{ '--c': 'var(--t-ce)' }}>
-                    Cyber Essentials
-                  </span>
-                  <span className="tag" style={{ '--c': 'var(--t-iso27001)' }}>
-                    ISO 27001
-                  </span>
-                </div>
-                <p>
-                  <b>If you do not do it:</b> one stolen password can hand over email or cloud accounts.
-                </p>
-              </div>
-              <div className="phasebar" aria-hidden="true">
-                <div style={{ '--c': 'var(--gold)' }}>First 30 days</div>
-                <div style={{ '--c': 'var(--wine-ink)' }}>Days 31 to 60</div>
-                <div style={{ '--c': 'var(--line)' }}>Days 61 to 90</div>
-              </div>
-            </div>
-          </div>
+          <Book
+            hasAnswers={hasAnswers}
+            onStart={onStart}
+            onResume={onResume}
+            onHow={go('how')}
+            onPlan={go('get')}
+            onPolicies={() => {
+              window.location.hash = '#policies';
+            }}
+          />
         </div>
       </section>
 
