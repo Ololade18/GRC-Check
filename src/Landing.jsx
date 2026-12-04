@@ -60,6 +60,9 @@ export default function Landing({ onStart, hasAnswers, onResume }) {
             onPolicies={() => {
               window.location.hash = '#policies';
             }}
+            onAuditor={() => {
+              window.location.hash = '#auditor';
+            }}
           />
         </div>
       </section>

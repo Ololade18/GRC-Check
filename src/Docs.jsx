@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { authorities } from './data.js';
 import { BUILDERS, DOC_LIST, renderDoc, wordFile, docText, placeholderCount, reviewICS } from './docs.js';
 
 const KEY = 'start-here-docs-v1';
@@ -249,7 +250,7 @@ export default function Docs({ answers, complete, onBack, onIntake }) {
       </div>
 
       <p className="foot">
-        These documents are starting templates, not legal advice. Review them with someone who knows your business, and check the current official guidance, for example from the ICO and the NCSC, before you rely on them. What you type here stays in your browser.
+        These documents are starting templates, not legal advice. Review them with someone who knows your business, and check the current official guidance, for example from {authorities(answers)}, before you rely on them. What you type here stays in your browser.
       </p>
     </div>
   );

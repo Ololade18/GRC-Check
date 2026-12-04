@@ -3,24 +3,20 @@ import { buildPlan } from './data.js';
 
 // A starter risk register built from the plan. Ratings are generic starting points that the person adjusts.
 const LIKE = [
-  [1, 'Unlikely'],
-  [2, 'Possible'],
-  [3, 'Likely'],
+  [1, 'Low'],
+  [2, 'Moderate'],
+  [3, 'High'],
 ];
-const HOW = [
-  [1, 'Minor'],
-  [2, 'Serious'],
-  [3, 'Severe'],
-];
+const HOW = LIKE;
 const TREAT = [
-  ['Reduce', 'Fix it'],
-  ['Accept', 'Live with it'],
-  ['Transfer', 'Pass it on (insure)'],
-  ['Avoid', 'Stop doing it'],
+  ['Reduce', 'Reduce'],
+  ['Accept', 'Accept'],
+  ['Transfer', 'Transfer'],
+  ['Avoid', 'Avoid'],
 ];
 const nameOf = (list, n) => (list.find((x) => x[0] === n) || list[1])[1];
 const treatName = (t) => (TREAT.find((x) => x[0] === t) || TREAT[0])[1];
-const band = (score) => (score >= 6 ? 'High' : score >= 3 ? 'Medium' : 'Low');
+const band = (score) => (score >= 6 ? 'High' : score >= 3 ? 'Moderate' : 'Low');
 const defaultImpact = (x) => {
   const k = x.basis && x.basis.badges && x.basis.badges[0] ? x.basis.badges[0].kind : 'practice';
   return k === 'law' ? 3 : k === 'law-support' || k === 'deal' ? 2 : 1;
@@ -47,9 +43,9 @@ export function riskRows(state) {
 }
 
 const BANDS = [
-  ['High', 'Fix these first', 'Serious if it happens, or likely to. Start here.'],
-  ['Medium', 'Fix these next', 'Worth doing once the first group is under way.'],
-  ['Low', 'Keep an eye on these', 'Unlikely or minor. Do them when you can.'],
+  ['High', 'Fix these first', 'High likelihood or high impact. Start here.'],
+  ['Moderate', 'Fix these next', 'Worth doing once the first group is under way.'],
+  ['Low', 'Keep an eye on these', 'Low likelihood or low impact. Do them when you can.'],
 ];
 const why = (r) => {
   const k = r.x.basis && r.x.basis.badges && r.x.basis.badges[0] ? r.x.basis.badges[0].kind : 'practice';
@@ -65,7 +61,7 @@ export default function Risks({ state, setState, onBack }) {
   const patch = (id, o) => setState((s) => ({ ...s, r: { ...(s.r || {}), [id]: { ...((s.r || {})[id] || {}), ...o } } }));
 
   const csv = () => {
-    const head = ['What could go wrong', 'Linked action', 'How likely', 'How bad', 'Priority', 'What you will do', 'Owner', 'Action status', 'Basis'];
+    const head = ['Risk', 'Linked action', 'Likelihood', 'Impact', 'Rating', 'Treatment', 'Owner', 'Action status', 'Basis'];
     const lines = rows.map((r) =>
       [r.x.basis.risk, r.x.title, nameOf(LIKE, r.l), nameOf(HOW, r.i), band(r.score), treatName(r.treat), r.owner, r.status, r.x.basis.badges.map((b) => b.label).join(' and ')].map(csvCell).join(',')
     );
@@ -104,25 +100,25 @@ export default function Risks({ state, setState, onBack }) {
         <b>What to do:</b> {r.x.title} <span className="chip">{r.status}</span>
       </p>
       <p className="risk-why">
-        Rated {band(r.score).toLowerCase()} because: {nameOf(LIKE, r.l).toLowerCase()} to happen, {nameOf(HOW, r.i).toLowerCase()} if it does. {why(r)}
+        <b>{band(r.score)}</b>: likelihood {nameOf(LIKE, r.l).toLowerCase()}, impact {nameOf(HOW, r.i).toLowerCase()}. {why(r)}
       </p>
       <details className="risk-edit">
-        <summary>Change this rating, or say who owns it</summary>
+        <summary>Edit rating, treatment and owner</summary>
         <div className="risk-f">
           <label>
-            <span>How likely is it to happen to you?</span>
-            {sel(r.l, (v) => patch(r.x.id, { l: Number(v) }), LIKE, 'How likely: ' + r.x.title)}
+            <span>Likelihood</span>
+            {sel(r.l, (v) => patch(r.x.id, { l: Number(v) }), LIKE, 'Likelihood: ' + r.x.title)}
           </label>
           <label>
-            <span>How bad would it be?</span>
-            {sel(r.i, (v) => patch(r.x.id, { i: Number(v) }), HOW, 'How bad: ' + r.x.title)}
+            <span>Impact</span>
+            {sel(r.i, (v) => patch(r.x.id, { i: Number(v) }), HOW, 'Impact: ' + r.x.title)}
           </label>
           <label>
-            <span>What will you do about it?</span>
-            {sel(r.treat, (v) => patch(r.x.id, { treat: v }), TREAT, 'What you will do: ' + r.x.title)}
+            <span>Treatment</span>
+            {sel(r.treat, (v) => patch(r.x.id, { treat: v }), TREAT, 'Treatment: ' + r.x.title)}
           </label>
           <label>
-            <span>Who owns it?</span>
+            <span>Owner</span>
             <input type="text" value={r.owner} onChange={(e) => patch(r.x.id, { owner: e.target.value })} />
           </label>
         </div>
@@ -144,8 +140,11 @@ export default function Risks({ state, setState, onBack }) {
         <h2>How to read this page</h2>
         <ol>
           <li>Each card is one thing that could go wrong. The cards come from the actions in your plan, so they follow your answers to the 14 questions.</li>
-          <li>The priority (high, medium, low) starts from two things: whether the action is a legal duty for you, and an assumption that it is <em>possible</em> but not certain to happen. Those starting points are the same for everyone, so adjust them where you know better.</li>
+          <li>The rating (high, moderate or low) starts from two things: whether the action is a legal duty for you, and an assumption that it is moderately likely to happen. Those starting points are the same for everyone, so adjust them where you know better.</li>
           <li>Doing the action in your plan moves its card to the bottom of the page.</li>
+          <li>
+            Treatment is what you decide to do about a risk: <b>Reduce</b> it (do the action), <b>Accept</b> it (live with it and write down why), <b>Transfer</b> it (insure it or pass it to a supplier) or <b>Avoid</b> it (stop the activity).
+          </li>
         </ol>
       </section>
 
@@ -186,7 +185,7 @@ export default function Risks({ state, setState, onBack }) {
         </p>
       </section>
       <p className="legend-note">
-        This is a simple starter method: priority comes from how likely (1 to 3) times how bad (1 to 3), where 1 to 2 is low, 3 to 4 medium and 6 to 9 high. ISO 27001 expects you to set your own risk method, so treat this as a first draft.
+        This is a simple starter method: the rating is likelihood (1 to 3) times impact (1 to 3), where 1 to 2 is low, 3 to 4 moderate and 6 to 9 high. ISO 27001 expects you to set your own risk method, so treat this as a first draft.
       </p>
     </div>
   );

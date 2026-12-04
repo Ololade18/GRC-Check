@@ -8,11 +8,13 @@ import {
   buildPlan,
   isLarge,
   visibleFrameworks,
+  authorities,
 } from './data.js';
 import Docs from './Docs.jsx';
 import Terms from './Terms.jsx';
 import Risks from './Risks.jsx';
 import Overview from './Overview.jsx';
+import Auditor from './Auditor.jsx';
 import Landing from './Landing.jsx';
 
 const KEY = 'start-here-v1';
@@ -186,6 +188,9 @@ function Nav({ theme, onTheme, page, onHome }) {
             </div>
           </div>
         ))}
+        <a href="/#auditor" aria-current={page === 'auditor' ? 'page' : undefined}>
+          Auditor mode
+        </a>
         <a href="/#terms" aria-current={page === 'terms' ? 'page' : undefined}>
           Terms
         </a>
@@ -198,12 +203,14 @@ function Intro({ onStart, hasAnswers, onResume, region }) {
   const r = Array.isArray(region) ? region : [];
   const uk = r.length === 0 || r.includes('uk');
   const ng = r.length === 0 || r.includes('nigeria');
+  const eu = r.includes('eu');
   const list = [];
   if (uk) list.push('UK GDPR');
   if (ng) list.push('the Nigeria Data Protection Act');
+  if (eu) list.push('EU GDPR');
   if (uk) list.push('Cyber Essentials');
   list.push('ISO 27001', 'AI governance');
-  const words = ['zero', 'one', 'two', 'three', 'four', 'five'];
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
   const n = words[list.length];
   const joined = list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
   return (
@@ -586,7 +593,7 @@ function Plan({ state, setState, onEdit }) {
   };
 
   const csv = () => {
-    const head = ['Phase', 'Action', 'Effort', 'Suggested owner', 'Status', 'Your note', 'Status last changed', 'Evidence dated', 'Review by', 'Why it is needed', 'If you do not do it', 'Evidence to keep', 'UK GDPR', 'Cyber Essentials', 'ISO 27001', 'ISO 42001'];
+    const head = ['Phase', 'Action', 'Effort', 'Suggested owner', 'Status', 'Your note', 'Status last changed', 'Evidence dated', 'Review by', 'Why it is needed', 'If you do not do it', 'Evidence to keep', ...vis.map((f) => f.short)];
     const rows = plan.map((x) =>
       [
         PHASES.find((p) => p.id === x.phase).title,
@@ -601,10 +608,7 @@ function Plan({ state, setState, onEdit }) {
         x.basis.badges.map((b) => b.label).join(' and '),
         x.basis.risk,
         x.evidence,
-        x.fw.ukgdpr,
-        x.fw.ce,
-        x.fw.iso27001,
-        x.fw.iso42001,
+        ...vis.map((f) => x.fw[f.id] || ''),
       ]
         .map(csvCell)
         .join(',')
@@ -694,7 +698,7 @@ function Plan({ state, setState, onEdit }) {
       )}
 
       <p className="disclaimer" role="note">
-        <strong>Guidance, not legal advice.</strong> This plan helps you decide where to start. It does not replace advice from a qualified professional, and legal references are kept at topic level. Check current official guidance (the ICO, the NCSC and the NDPC) before you rely on it.
+        <strong>Guidance, not legal advice.</strong> This plan helps you decide where to start. It does not replace advice from a qualified professional, and legal references are kept at topic level. Check current official guidance ({authorities(state.a)}) before you rely on it.
       </p>
 
       <section aria-labelledby="fw-h">
@@ -889,6 +893,7 @@ export default function App() {
   const termsView = hash === '#terms';
   const risksView = hash === '#risks';
   const overviewView = hash === '#overview';
+  const auditorView = hash === '#auditor';
   const goHome = () => setState((s) => ({ ...s, step: 'intro' }));
 
   const leaveDocs = () => {
@@ -900,6 +905,8 @@ export default function App() {
   let landing = false;
   if (termsView) {
     view = <Terms onBack={leaveDocs} />;
+  } else if (auditorView) {
+    view = <Auditor migrate={migrate} onBack={leaveDocs} />;
   } else if (overviewView) {
     view = <Overview state={state} onBack={leaveDocs} />;
   } else if (risksView) {
@@ -949,7 +956,7 @@ export default function App() {
     <>
       <header className="topbar">
         <div className="topbar-in">
-          <Nav theme={theme} onTheme={toggleTheme} page={termsView ? 'terms' : docsView ? 'docs' : risksView ? 'risks' : overviewView ? 'overview' : 'start'} onHome={goHome} />
+          <Nav theme={theme} onTheme={toggleTheme} page={termsView ? 'terms' : docsView ? 'docs' : risksView ? 'risks' : overviewView ? 'overview' : auditorView ? 'auditor' : 'start'} onHome={goHome} />
         </div>
       </header>
       <div className="wrap">

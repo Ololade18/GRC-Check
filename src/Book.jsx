@@ -40,7 +40,7 @@ const FOUR = [
   { k: 'iso27001', n: 'ISO 27001' },
 ];
 
-export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onPolicies }) {
+export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onPolicies, onAuditor }) {
   const [open, setOpen] = useState(() => readSeen() || prefersReducedMotion());
   const coverRef = useRef(null);
   const pageRef = useRef(null);
@@ -206,6 +206,12 @@ export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onP
               </div>
             ))}
           </div>
+          <p className="bk-aud">
+            Auditor or consultant?{' '}
+            <button type="button" className="bk-link" onClick={onAuditor}>
+              Review a client&rsquo;s file
+            </button>
+          </p>
           <ul className="bk-proof">
             <li>Free</li>
             <li>No sign-up</li>

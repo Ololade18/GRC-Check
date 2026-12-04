@@ -97,7 +97,7 @@ export default function Overview({ state, onBack }) {
           <ul className="ov-flags">
             {flags.map((f, i) => (
               <li key={f.x.id + f.k + i}>
-                <span className={'rb ' + (f.k === 'Blocked' || f.k === 'Review overdue' ? 'High' : 'Medium')}>{f.k}</span>
+                <span className={'rb ' + (f.k === 'Blocked' || f.k === 'Review overdue' ? 'High' : 'Moderate')}>{f.k}</span>
                 <div>
                   <strong>{f.x.title}</strong>
                   <p>{f.text}</p>

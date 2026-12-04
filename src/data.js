@@ -3,6 +3,7 @@
 
 export const FRAMEWORKS = [
   { id: 'ukgdpr', name: 'UK GDPR', short: 'UK GDPR', kind: 'The law on personal data' },
+  { id: 'eugdpr', name: 'EU GDPR', short: 'EU GDPR', kind: 'The law on personal data in the EU' },
   { id: 'ce', name: 'Cyber Essentials', short: 'Cyber Essentials', kind: 'Government-backed security baseline' },
   { id: 'ndpa', name: 'Nigeria Data Protection Act', short: 'NDPA', kind: 'Nigerian law on personal data' },
   { id: 'iso27001', name: 'ISO 27001', short: 'ISO 27001', kind: 'International security management standard' },
@@ -190,6 +191,7 @@ export function visibleFrameworks(a) {
   return FRAMEWORKS.filter((f) => {
     if (f.id === 'ukgdpr' || f.id === 'ce') return has(a, 'region', 'uk');
     if (f.id === 'ndpa') return has(a, 'region', 'nigeria');
+    if (f.id === 'eugdpr') return has(a, 'region', 'eu');
     return true;
   });
 }
@@ -215,6 +217,26 @@ export function assessFrameworks(a) {
       tone: 'now',
       label: 'Probably applies',
       why: 'Almost every business holds some personal data, even just staff records and customer emails. Check before assuming it does not apply.',
+    };
+  }
+
+  // EU GDPR (and a pointer to NIS2)
+  if (holdsPersonal(a)) {
+    out.eugdpr = {
+      tone: 'now',
+      label: 'Required by law',
+      why:
+        'You operate in the EU and hold personal data, so the EU GDPR applies to you. It is enforced by the data protection authority in the EU country where you are established.' +
+        (isLarge(a)
+          ? ' At your scale, check whether you must appoint a Data Protection Officer (Art. 37) and keep full records of processing (Art. 30).'
+          : ' Under 250 people you get limited relief from keeping a full record of processing (Art. 30(5)), but not if your processing is regular, risky, or includes special category or criminal data.') +
+        (['b3', 'b4', 'b5'].includes(a.size) ? ' Also check whether the NIS2 Directive applies to you: it covers many medium and large organisations in listed sectors, and each country applies it through its own law.' : ''),
+    };
+  } else {
+    out.eugdpr = {
+      tone: 'now',
+      label: 'Probably applies',
+      why: 'Almost every business holds some personal data, even just staff records and customer emails. Check before assuming the EU GDPR does not apply.',
     };
   }
 
@@ -546,6 +568,29 @@ export const ACTIONS = [
       iso42001: 'Data for AI systems (Annex A.7)',
     },
     when: (a) => holdsPersonal(a),
+  },
+  {
+    id: 'nis2',
+    title: 'Check whether the NIS2 Directive applies to you',
+    phase: 60,
+    effort: 'Small',
+    owner: 'Data protection lead',
+    why: 'NIS2 is an EU law on network and information security. It covers many medium and large organisations in listed sectors, such as energy, transport, health, digital infrastructure and some digital service providers, and can reach suppliers to them. Each EU country applies it through its own law, so the rules depend on where you operate.',
+    how: [
+      'Check whether your sector is listed and whether you meet the size thresholds in each EU country where you operate.',
+      'If you are in scope, find your national authority and what registration or reporting it requires.',
+      'If you are a supplier to an in-scope organisation, expect security questions and contract clauses, and keep your evidence ready.',
+    ],
+    evidence: 'A short written scoping decision with the date, the sources you checked and who approved it.',
+    fw: {
+      ukgdpr: '',
+      eugdpr: '',
+      ce: '',
+      ndpa: '',
+      iso27001: 'Clause 4.2 and Annex A 5.31 (legal and contractual requirements)',
+      iso42001: '',
+    },
+    when: (a) => has(a, 'region', 'eu') && ['b3', 'b4', 'b5'].includes(a.size),
   },
   {
     id: 'ndpcreg',
@@ -1124,6 +1169,11 @@ const META = {
         : 'Many clients accept it as proof of the technical basics.',
     risk: 'You may be excluded from tenders or lose deals to competitors who hold the certificate.',
   },
+  nis2: {
+    eu: 'Network and information security duties under NIS2 for organisations in scope (check your national law)',
+    deal: (a) => (assure(a) ? 'Customers in scope of NIS2 will ask their suppliers about security and incidents.' : ''),
+    risk: 'If you are in scope and do not know it, you may miss registration or reporting duties, and customers who are in scope may ask for evidence you cannot yet give.',
+  },
   review: {
     uk: 'Keeping measures under review (UK GDPR Art. 24)',
     ng: 'Periodic review and compliance audit returns where required',
@@ -1139,7 +1189,12 @@ export function basisFor(id, a) {
   if (holdsPersonal(a) || id === 'incident') {
     if (m.uk && has(a, 'region', 'uk')) law.push(m.uk);
     if (m.ng && has(a, 'region', 'nigeria')) law.push(m.ng);
+    if (has(a, 'region', 'eu')) {
+      const t = m.eu || (m.uk ? m.uk.replace(/UK GDPR/g, 'EU GDPR') : '');
+      if (t) law.push(t);
+    }
   }
+  if (has(a, 'region', 'eu') && m.eu && !(holdsPersonal(a) || id === 'incident')) law.push(m.eu);
   const deal = m.deal ? m.deal(a) : '';
   const badges = [];
   if (law.length) badges.push({ kind: m.direct ? 'law' : 'law-support', label: m.direct ? 'Legal requirement' : 'Supports a legal duty' });
@@ -1157,8 +1212,37 @@ export function phaseFor(x, a) {
   return x.phase;
 }
 
+// The EU GDPR and the UK GDPR share article numbers, so EU mappings are derived from the UK ones.
+ACTIONS.forEach((x) => {
+  if (x.fw && x.fw.eugdpr === undefined) x.fw.eugdpr = (x.fw.ukgdpr || '').replace(/UK GDPR/g, 'EU GDPR');
+});
+
+// For EU-only businesses, swap UK regulator and fine wording for the EU equivalents.
+const euOnly = (a) => has(a, 'region', 'eu') && !has(a, 'region', 'uk');
+export function loc(a, str) {
+  if (!euOnly(a) || typeof str !== 'string') return str;
+  return str
+    .replace(/up to £17\.5 million or 4% of turnover/g, 'up to €20 million or 4% of worldwide annual turnover')
+    .replace(/up to £8\.7 million or 2% of turnover under UK GDPR/g, 'up to €10 million or 2% of worldwide annual turnover under the EU GDPR')
+    .replace(/the Information Commissioner\u2019s Office/g, 'your data protection authority')
+    .replace(/the ICO/g, 'your data protection authority')
+    .replace(/\bICO\b/g, 'your data protection authority')
+    .replace(/UK GDPR/g, 'EU GDPR');
+}
+
 export function buildPlan(a) {
-  return ACTIONS.filter((x) => x.when(a)).map((x) => ({ ...x, phase: phaseFor(x, a), basis: basisFor(x.id, a) }));
+  return ACTIONS.filter((x) => x.when(a)).map((x) => {
+    const basis = basisFor(x.id, a);
+    return {
+      ...x,
+      phase: phaseFor(x, a),
+      title: loc(a, x.title),
+      why: loc(a, x.why),
+      how: x.how.map((h) => loc(a, h)),
+      evidence: loc(a, x.evidence),
+      basis: { ...basis, law: basis.law.map((l) => loc(a, l)), deal: loc(a, basis.deal), risk: loc(a, basis.risk) },
+    };
+  });
 }
 
 export const GOAL_LINES = {
@@ -1167,3 +1251,14 @@ export const GOAL_LINES = {
   law: 'Meet your legal duties',
   tidy: 'Get organised and reduce risk',
 };
+
+// Names of the official sources to check, by where the business operates.
+export function authorities(a) {
+  const r = Array.isArray(a && a.region) ? a.region : [];
+  const l = [];
+  if (r.includes('uk')) l.push('the ICO', 'the NCSC');
+  if (r.includes('eu')) l.push('your national data protection authority');
+  if (r.includes('nigeria')) l.push('the NDPC');
+  if (!l.length) l.push('the ICO', 'the NCSC', 'the NDPC');
+  return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0];
+}

@@ -19,12 +19,14 @@ const laws = (a) => {
   const l = [];
   if (has(a, 'region', 'uk')) l.push('UK GDPR');
   if (has(a, 'region', 'nigeria')) l.push('the Nigeria Data Protection Act (NDPA)');
+  if (has(a, 'region', 'eu')) l.push('the EU GDPR');
   return l.length ? l.join(' and ') : 'the data protection law that applies to us';
 };
 const regulators = (a) => {
   const r = [];
   if (has(a, 'region', 'uk')) r.push('the ICO (ico.org.uk)');
   if (has(a, 'region', 'nigeria')) r.push('the NDPC (ndpc.gov.ng)');
+  if (has(a, 'region', 'eu')) r.push('your national data protection authority (edpb.europa.eu lists them)');
   return r.length ? r.join(' and ') : 'the data protection regulator';
 };
 
@@ -557,14 +559,19 @@ export function buildIRP(a, d) {
           `The NDPC: if a breach of personal data is likely to result in a risk to people's rights and freedoms, we notify the Nigeria Data Protection Commission within 72 hours of becoming aware of it. We follow the current reporting process published at ndpc.gov.ng.`,
         ]
       : []),
-    ...(!uk && !ng ? ['The data protection regulator: we report notifiable breaches within the deadline set by the law that applies to us.'] : []),
+    ...(eu
+      ? [
+          `The EU data protection authority: if a breach of personal data is likely to result in a risk to people's rights and freedoms, we report it to the supervisory authority without undue delay and within 72 hours of becoming aware of it. If we operate in several EU countries we check which authority is our lead authority. We follow the process on that authority's website.`,
+        ]
+      : []),
+    ...(!uk && !ng && !eu ? ['The data protection regulator: we report notifiable breaches within the deadline set by the law that applies to us.'] : []),
     'The people affected: if the breach is likely to result in a high risk to them, we tell them without undue delay, in clear language. We explain what happened, the likely consequences, what we have done and what they can do to protect themselves.',
     'If we decide not to report, we record the reasons.',
     'Our clients: where we handle personal data on behalf of a client, we tell them without undue delay and follow our contract with them. Contracts can set shorter deadlines, so we check each one.',
     ...(public_ ? ['Public sector contracts often require notice of a security incident within a set time. We check the contract straight away.'] : []),
     'Our insurer: if we have cyber insurance, we contact the insurer early, because policies often set conditions on notice. Insurer and policy number: [insurer and policy number].',
     'The police: serious cyber crime and fraud are reported to the police through the national reporting service.',
-    ...(eu ? ['Because we operate in the EU, we may also have to notify an EU data protection authority. We take advice promptly.'] : []),
+    ...(eu && uk ? ['Because we operate in the EU, we may also have to notify an EU data protection authority. We take advice promptly.'] : []),
   ];
 
   const sections = [

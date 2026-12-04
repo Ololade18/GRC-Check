@@ -14,6 +14,7 @@
   --good: #5cc59a;
   --focus: #8db8ff;
   --t-ukgdpr: #e8a3b8;
+  --t-eugdpr: #d9b88a;
   --t-ce: #e6b36b;
   --t-iso27001: #8fb8d8;
   --t-iso42001: #c9a6dc;
@@ -36,6 +37,7 @@
     --good: #2f7d55;
     --focus: #2b5fae;
     --t-ukgdpr: #6e1b34;
+    --t-eugdpr: #8a5a1f;
     --t-ce: #b5651d;
     --t-iso27001: #35607a;
     --t-iso42001: #7a4a8a;
@@ -58,6 +60,7 @@
   --good: #2f7d55;
   --focus: #2b5fae;
   --t-ukgdpr: #6e1b34;
+  --t-eugdpr: #8a5a1f;
   --t-ce: #b5651d;
   --t-iso27001: #35607a;
   --t-iso42001: #7a4a8a;
@@ -1358,3 +1361,43 @@ button.bk-front{ appearance: none; -webkit-appearance: none; border: 0; margin: 
 .risk-edit .risk-f{margin-top:.75rem}
 .risk-closed{margin-top:2.25rem}
 .risk-closed summary{cursor:pointer;font-weight:600;margin-bottom:1rem}
+
+/* v35 risk register: standard terms, tidier cards */
+.rb.Moderate{border-color:var(--gold);color:var(--gold)}
+.risks{max-width:50rem}
+.risk{padding:1rem 1.15rem;gap:.5rem}
+.risk-t{font-size:1rem;line-height:1.5}
+.risk-fix,.risk-why{font-size:.9rem}
+.risk-edit .risk-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;align-items:start;margin-top:.75rem}
+.risk-edit .risk-f label{display:grid;grid-template-rows:auto auto;gap:.3rem;align-content:start}
+.risk-edit .risk-f label>span{font-size:.75rem;letter-spacing:.04em;text-transform:uppercase}
+.risk-edit .risk-f select,.risk-edit .risk-f input{height:2.5rem;padding:0 .6rem;font-size:.9375rem}
+.risk-edit .risk-f label:last-child{grid-column:1/-1}
+@media (max-width:560px){.risk-edit .risk-f{grid-template-columns:1fr 1fr}}
+.rlist>li.risk,.ov-flags li,.ov-rows li{max-width:none}
+
+.t-eugdpr{color:var(--t-eugdpr);border-color:var(--t-eugdpr)}
+
+/* v37 auditor mode */
+.aud{max-width:56rem}
+.aud h2{margin-top:2rem}
+.aud-note{color:var(--muted);font-size:.9375rem;margin:1rem 0 0}
+.aud-filters{display:flex;flex-wrap:wrap;gap:.5rem;margin:.75rem 0 1rem}
+.aud-filters .chip{cursor:pointer;background:transparent;font:inherit;font-size:.875rem;padding:.3rem .8rem}
+.aud-filters .chip.on{background:var(--wine);border-color:var(--wine);color:var(--on-wine)}
+.aud-list{list-style:none;margin:0;padding:0;display:grid;gap:.9rem}
+.aud-list li{max-width:none}
+.aud-row{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1rem 1.15rem;display:grid;gap:.6rem}
+.aud-top{display:flex;justify-content:space-between;gap:.75rem;align-items:flex-start;flex-wrap:wrap}
+.aud-top strong{min-width:0;flex:1 1 16rem}
+.aud-row dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.6rem 1rem;margin:0}
+.aud-row dt{font:500 .75rem var(--font-mono,monospace);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.aud-row dd{margin:.15rem 0 0;font-size:.9375rem;overflow-wrap:anywhere}
+.aud-wide{grid-column:1/-1}
+.aud-fw{display:block;margin-bottom:.2rem}
+.aud-fw b{color:var(--c);font-weight:600;margin-right:.35rem}
+.aud-flags{display:flex;flex-wrap:wrap;gap:.4rem;margin:0}
+.aud-sub{margin:0;color:var(--muted);font-size:.9375rem}
+.aud-q{display:grid;gap:.6rem;padding-left:1.3rem}
+.aud-q li{max-width:none}
+.bk-aud{margin:.9rem 0 0;font-size:.875rem;color:var(--muted)}
