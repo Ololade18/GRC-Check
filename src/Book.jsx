@@ -134,7 +134,7 @@ export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onP
         <section className="bk-pg" ref={pageRef} aria-label="Start here">
           <p className="bk-eyebrow">Free compliance guide</p>
           <h1>
-            Do it once, <span>cover many.</span>
+            One action, <span>many frameworks.</span>
           </h1>
           <p className="bk-lede">
             Answer 14 plain questions. Get one 90-day plan that shows which frameworks apply to you and which actions count for several at once.
@@ -252,7 +252,7 @@ export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onP
 
           <section className="bk-face bk-back" ref={backRef} aria-label="The idea">
             <p className="bk-eyebrow">The idea</p>
-            <h2>One piece of work, many frameworks.</h2>
+            <h2>One piece of work, many names.</h2>
             <div className="bk-fan">
               <svg viewBox="0 0 100 500" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M0 250H28" stroke="var(--fg)" />
@@ -270,7 +270,7 @@ export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onP
                 ))}
               </ul>
             </div>
-            <p className="bk-quote">The same work keeps getting renamed. Do it once.</p>
+            <p className="bk-quote">The same work keeps getting renamed. Do the work once.</p>
           </section>
         </div>
         <span className="bk-ribbon" aria-hidden="true" />

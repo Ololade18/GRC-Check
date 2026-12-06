@@ -3,15 +3,16 @@ import Book from './Book.jsx';
 
 // Front page. Shown before the questions. Start buttons open the intake.
 export default function Landing({ onStart, hasAnswers, onResume }) {
-  // The front page always shows all five frameworks, whatever was saved from an earlier visit.
+  // The front page always shows all the frameworks, whatever was saved from an earlier visit.
   const uk = true;
   const ng = true;
   const fws = [];
   if (uk) fws.push({ k: 'ukgdpr', n: 'UK GDPR', long: 'UK GDPR' });
+  fws.push({ k: 'eugdpr', n: 'EU GDPR', long: 'the EU GDPR' });
   if (ng) fws.push({ k: 'ndpa', n: 'NDPA', long: 'the Nigeria Data Protection Act' });
   if (uk) fws.push({ k: 'ce', n: 'Cyber Essentials', long: 'Cyber Essentials' });
   fws.push({ k: 'iso27001', n: 'ISO 27001', long: 'ISO 27001' }, { k: 'iso42001', n: 'ISO 42001', long: 'ISO 42001' });
-  const words = ['zero', 'one', 'two', 'three', 'four', 'five'];
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
   const n = fws.length + 0;
   const count = words[n];
   const names = fws.map((f) => f.long);
@@ -84,9 +85,9 @@ export default function Landing({ onStart, hasAnswers, onResume }) {
         <div className="lpw overlap">
           <div className="head">
             <p className="eyebrow">The idea</p>
-            <h2>{Count} mountains that are really one hill.</h2>
+            <h2>Different rulebooks, same work.</h2>
             <p>
-              The frameworks look separate, but they overlap heavily. ÌLÀNÀ does not hand you {count} checklists. It gives you one list of actions and shows which frameworks each action supports, so work is never done twice.
+              The frameworks look separate, but they overlap heavily. ÌLÀNÀ does not hand you a checklist for each. It gives you one list of actions and shows which frameworks each action supports, so work is never done twice.
             </p>
           </div>
           <div className="flow" aria-label="One action serving several frameworks">
@@ -103,6 +104,10 @@ export default function Landing({ onStart, hasAnswers, onResume }) {
                 <span>Security of processing (Art. 32)</span>
               </div>
             )}
+            <div className="frow" style={{ '--c': 'var(--t-eugdpr)' }}>
+              <b>EU GDPR</b>
+              <span>Security of processing (Art. 32)</span>
+            </div>
             {ng && (
               <div className="frow" style={{ '--c': 'var(--t-ndpa)' }}>
                 <b>NDPA</b>

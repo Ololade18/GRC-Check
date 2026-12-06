@@ -228,12 +228,12 @@ function Intro({ onStart, hasAnswers, onResume, region }) {
           <em>In use:</em> &ldquo;Her business found its ÌLÀNÀ: one plan, {n} frameworks.&rdquo;
         </p>
       </div>
-      <h1>Do it once, cover many.</h1>
+      <h1>One action, many frameworks.</h1>
       <p className="sub">Where do I start with security, data protection and AI?</p>
       <p className="lede">
-        {joined.charAt(0).toUpperCase() + joined.slice(1)} sound like {n} separate mountains. They overlap heavily.
-        Answer 14 plain questions and get one 90-day plan that shows which of them you need, and which actions cover
-        several at once.
+        {joined.charAt(0).toUpperCase() + joined.slice(1)} look like {n} separate rulebooks, but they overlap heavily.
+        Answer 14 plain questions and get one 90-day plan that shows which of them apply to you, and which actions
+        count towards several at once.
       </p>
       <ul className="points">
         <li>
