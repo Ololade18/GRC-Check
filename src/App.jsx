@@ -322,18 +322,25 @@ function Intake({ state, setState, onDone }) {
         aria-labelledby="q-title"
         aria-describedby={warn ? 'q-warn' : undefined}
       >
-        {q.options.map((o) => (
-          <button
-            key={o.v}
-            type="button"
-            className={'opt' + (isOn(o.v) ? ' on' : '')}
-            role={q.type === 'multi' ? 'checkbox' : 'radio'}
-            aria-checked={isOn(o.v)}
-            onClick={() => choose(o.v)}
-          >
-            <span className="mark" aria-hidden="true" />
-            {o.label}
-          </button>
+        {q.options.map((o, i) => (
+          <React.Fragment key={o.v}>
+            {o.group && (i === 0 || q.options[i - 1].group !== o.group) && (
+              <p className="optgroup" aria-hidden="true">
+                {o.group}
+              </p>
+            )}
+            <button
+              type="button"
+              className={'opt' + (isOn(o.v) ? ' on' : '')}
+              role={q.type === 'multi' ? 'checkbox' : 'radio'}
+              aria-checked={isOn(o.v)}
+              onClick={() => choose(o.v)}
+            >
+              <span className="mark" aria-hidden="true" />
+              <span className="opt-l">{o.label}</span>
+              {o.hint && <span className="opt-h">{o.hint}</span>}
+            </button>
+          </React.Fragment>
         ))}
       </div>
       {warn && (

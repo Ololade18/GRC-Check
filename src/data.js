@@ -159,13 +159,13 @@ export const QUESTIONS = [
   {
     id: 'region',
     q: 'Where do you operate?',
-    help: 'Choose all that apply. This decides which laws and schemes appear in your plan.',
+    help: 'Choose all that apply. Places marked full guidance get their own laws in your plan. Other countries get a general privacy baseline, so check local law too.',
     type: 'multi',
     options: [
-      { v: 'uk', label: 'United Kingdom' },
-      { v: 'nigeria', label: 'Nigeria' },
-      { v: 'eu', label: 'EU countries' },
-      { v: 'other', label: 'Elsewhere' },
+      { v: 'uk', label: 'United Kingdom', hint: 'Full guidance' },
+      { v: 'eu', label: 'EU countries', hint: 'Full guidance' },
+      { v: 'nigeria', label: 'Nigeria', hint: 'Full guidance', group: 'Africa and the rest of the world' },
+      { v: 'other', label: 'Another country', hint: 'General baseline', group: 'Africa and the rest of the world' },
     ],
   },
   {
