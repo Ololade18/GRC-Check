@@ -208,9 +208,10 @@ function Intro({ onStart, hasAnswers, onResume, region }) {
   if (uk) list.push('UK GDPR');
   if (ng) list.push('the Nigeria Data Protection Act');
   if (eu) list.push('EU GDPR');
+  if (r.includes('other')) list.push('a privacy baseline for other countries');
   if (uk) list.push('Cyber Essentials');
   list.push('ISO 27001', 'AI governance');
-  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
+  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
   const n = words[list.length];
   const joined = list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
   return (

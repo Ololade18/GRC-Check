@@ -20,6 +20,7 @@ const laws = (a) => {
   if (has(a, 'region', 'uk')) l.push('UK GDPR');
   if (has(a, 'region', 'nigeria')) l.push('the Nigeria Data Protection Act (NDPA)');
   if (has(a, 'region', 'eu')) l.push('the EU GDPR');
+  if (has(a, 'region', 'other')) l.push(l.length ? 'the data protection laws of the other countries where we operate' : 'the data protection law of each country where we operate');
   return l.length ? l.join(' and ') : 'the data protection law that applies to us';
 };
 const regulators = (a) => {
@@ -27,6 +28,7 @@ const regulators = (a) => {
   if (has(a, 'region', 'uk')) r.push('the ICO (ico.org.uk)');
   if (has(a, 'region', 'nigeria')) r.push('the NDPC (ndpc.gov.ng)');
   if (has(a, 'region', 'eu')) r.push('your national data protection authority (edpb.europa.eu lists them)');
+  if (has(a, 'region', 'other')) r.push('the data protection regulator in each other country where we operate');
   return r.length ? r.join(' and ') : 'the data protection regulator';
 };
 

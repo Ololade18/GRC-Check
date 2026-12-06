@@ -4,6 +4,7 @@
 export const FRAMEWORKS = [
   { id: 'ukgdpr', name: 'UK GDPR', short: 'UK GDPR', kind: 'The law on personal data' },
   { id: 'eugdpr', name: 'EU GDPR', short: 'EU GDPR', kind: 'The law on personal data in the EU' },
+  { id: 'baseline', name: 'Global privacy baseline', short: 'Privacy baseline', kind: 'Principles found in most data protection laws' },
   { id: 'ce', name: 'Cyber Essentials', short: 'Cyber Essentials', kind: 'Government-backed security baseline' },
   { id: 'ndpa', name: 'Nigeria Data Protection Act', short: 'NDPA', kind: 'Nigerian law on personal data' },
   { id: 'iso27001', name: 'ISO 27001', short: 'ISO 27001', kind: 'International security management standard' },
@@ -192,6 +193,7 @@ export function visibleFrameworks(a) {
     if (f.id === 'ukgdpr' || f.id === 'ce') return has(a, 'region', 'uk');
     if (f.id === 'ndpa') return has(a, 'region', 'nigeria');
     if (f.id === 'eugdpr') return has(a, 'region', 'eu');
+    if (f.id === 'baseline') return has(a, 'region', 'other');
     return true;
   });
 }
@@ -220,6 +222,19 @@ export function assessFrameworks(a) {
     };
   }
 
+  // Elsewhere: a baseline, not a national law
+  out.baseline = holdsPersonal(a)
+    ? {
+        tone: 'now',
+        label: 'Check local law',
+        why: 'You operate outside the UK, the EU and Nigeria. Most countries now have a data protection law, and many follow principles similar to the GDPR, but details differ: registration, breach notification deadlines, rules on sending data abroad, and penalties. Treat this plan as a baseline, and check the law and regulator in each country where you operate.',
+      }
+    : {
+        tone: 'now',
+        label: 'Probably applies',
+        why: 'Almost every business holds some personal data, even just staff records and customer emails. Check the law in each country where you operate.',
+      };
+
   // EU GDPR (and a pointer to NIS2)
   if (holdsPersonal(a)) {
     out.eugdpr = {
@@ -230,7 +245,7 @@ export function assessFrameworks(a) {
         (isLarge(a)
           ? ' At your scale, check whether you must appoint a Data Protection Officer (Art. 37) and keep full records of processing (Art. 30).'
           : ' Under 250 people you get limited relief from keeping a full record of processing (Art. 30(5)), but not if your processing is regular, risky, or includes special category or criminal data.') +
-        (['b3', 'b4', 'b5'].includes(a.size) ? ' Also check whether the NIS2 Directive applies to you: it covers many medium and large organisations in listed sectors, and each country applies it through its own law.' : ''),
+        (['b3', 'b4', 'b5'].includes(a.size) ? ' Also check whether the NIS2 Directive applies to you: it covers medium and large organisations in the sectors it lists (50 or more staff, or turnover or balance sheet above €10 million), and each country applies it through its own law.' : ''),
     };
   } else {
     out.eugdpr = {
@@ -575,9 +590,9 @@ export const ACTIONS = [
     phase: 60,
     effort: 'Small',
     owner: 'Data protection lead',
-    why: 'NIS2 is an EU law on network and information security. It covers many medium and large organisations in listed sectors, such as energy, transport, health, digital infrastructure and some digital service providers, and can reach suppliers to them. Each EU country applies it through its own law, so the rules depend on where you operate.',
+    why: 'NIS2 is an EU law on network and information security. It covers medium and large organisations in the sectors it lists (Annex I and Annex II, for example energy, transport, health, digital infrastructure and some digital services). Medium size means 50 or more staff, or an annual turnover or balance sheet above €10 million, so a smaller team with higher turnover can be caught too. It can also reach suppliers to in-scope organisations. Each EU country applies it through its own law, so the rules depend on where you operate.',
     how: [
-      'Check whether your sector is listed and whether you meet the size thresholds in each EU country where you operate.',
+      'Check whether your service is in the NIS2 sector lists (Annex I or II) and whether you reach medium size: 50 or more staff, or turnover or balance sheet above €10 million. Group figures are usually combined. Check each EU country where you operate.',
       'If you are in scope, find your national authority and what registration or reporting it requires.',
       'If you are a supplier to an in-scope organisation, expect security questions and contract clauses, and keep your evidence ready.',
     ],
@@ -1215,19 +1230,26 @@ export function phaseFor(x, a) {
 // The EU GDPR and the UK GDPR share article numbers, so EU mappings are derived from the UK ones.
 ACTIONS.forEach((x) => {
   if (x.fw && x.fw.eugdpr === undefined) x.fw.eugdpr = (x.fw.ukgdpr || '').replace(/UK GDPR/g, 'EU GDPR');
+  // The baseline keeps the principle and drops the article numbers, which belong to the GDPR.
+  if (x.fw && x.fw.baseline === undefined) {
+    x.fw.baseline = (x.fw.ukgdpr || '').replace(/\s*\(Arts?\.? [^()]*(?:\([^()]*\)[^()]*)*\)/g, '').trim();
+  }
 });
 
-// For EU-only businesses, swap UK regulator and fine wording for the EU equivalents.
-const euOnly = (a) => has(a, 'region', 'eu') && !has(a, 'region', 'uk');
+// Outside the UK, swap UK regulator and fine wording for the equivalent in the person's own region.
+const noUk = (a) => !has(a, 'region', 'uk');
 export function loc(a, str) {
-  if (!euOnly(a) || typeof str !== 'string') return str;
+  if (!noUk(a) || typeof str !== 'string') return str;
+  const eu = has(a, 'region', 'eu');
+  const reg = eu ? 'your data protection authority' : 'your data protection regulator';
   return str
-    .replace(/up to £17\.5 million or 4% of turnover/g, 'up to €20 million or 4% of worldwide annual turnover')
-    .replace(/up to £8\.7 million or 2% of turnover under UK GDPR/g, 'up to €10 million or 2% of worldwide annual turnover under the EU GDPR')
-    .replace(/the Information Commissioner\u2019s Office/g, 'your data protection authority')
-    .replace(/the ICO/g, 'your data protection authority')
-    .replace(/\bICO\b/g, 'your data protection authority')
-    .replace(/UK GDPR/g, 'EU GDPR');
+    .replace(/up to £17\.5 million or 4% of turnover/g, eu ? 'up to €20 million or 4% of worldwide annual turnover' : 'significant fines under the data protection law that applies to you')
+    .replace(/up to £8\.7 million or 2% of turnover under UK GDPR/g, eu ? 'up to €10 million or 2% of worldwide annual turnover under the EU GDPR' : 'fines under the data protection law that applies to you')
+    .replace(/the Information Commissioner\u2019s Office/g, reg)
+    .replace(/the ICO/g, reg)
+    .replace(/\bICO\b/g, reg)
+    .replace(/under UK GDPR/g, eu ? 'under the EU GDPR' : 'under data protection law')
+    .replace(/UK GDPR/g, eu ? 'EU GDPR' : 'data protection law');
 }
 
 export function buildPlan(a) {
@@ -1259,6 +1281,7 @@ export function authorities(a) {
   if (r.includes('uk')) l.push('the ICO', 'the NCSC');
   if (r.includes('eu')) l.push('your national data protection authority');
   if (r.includes('nigeria')) l.push('the NDPC');
+  if (r.includes('other')) l.push('the data protection regulator where you operate');
   if (!l.length) l.push('the ICO', 'the NCSC', 'the NDPC');
   return l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0];
 }
