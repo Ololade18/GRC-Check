@@ -1,23 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-// The homepage hero: a cloth-bound book. It opens itself on a first visit, stays open after that,
+// The homepage hero: a cloth-bound book. It opens itself on every visit,
 // and can be opened by tap, key press or by dragging the cover sideways.
-const KEY = 'ilana-book-seen';
-
-function readSeen() {
-  try {
-    return window.localStorage.getItem(KEY) === '1';
-  } catch (e) {
-    return false;
-  }
-}
-function writeSeen() {
-  try {
-    window.localStorage.setItem(KEY, '1');
-  } catch (e) {
-    /* storage can be blocked; the book then simply opens each visit */
-  }
-}
 function prefersReducedMotion() {
   try {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,15 +17,9 @@ const FW = [
   { k: 'iso27001', n: 'ISO 27001' },
   { k: 'iso42001', n: 'ISO 42001' },
 ];
-const FOUR = [
-  { k: 'ukgdpr', n: 'UK GDPR' },
-  { k: 'ndpa', n: 'NDPA' },
-  { k: 'ce', n: 'Cyber Essentials' },
-  { k: 'iso27001', n: 'ISO 27001' },
-];
 
 export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onPolicies, onAuditor }) {
-  const [open, setOpen] = useState(() => readSeen() || prefersReducedMotion());
+  const [open, setOpen] = useState(() => prefersReducedMotion());
   const coverRef = useRef(null);
   const pageRef = useRef(null);
   const backRef = useRef(null);
@@ -49,10 +27,9 @@ export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onP
 
   const openBook = () => {
     setOpen(true);
-    writeSeen();
   };
 
-  // First visit: show the closed cover for a moment, then open it.
+  // Every visit: show the closed cover for a moment, then open it (skipped for reduced motion).
   useEffect(() => {
     if (open) return undefined;
     const t = window.setTimeout(openBook, 1400);
@@ -189,22 +166,16 @@ export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onP
               </div>
             </li>
           </ol>
-          <div className="bk-sample" aria-label="Examples from a plan">
-            {[
-              ['Turn on multi-factor authentication', FOUR],
-              ['Switch on automatic updates and patch quickly', FOUR],
-            ].map(([t, tags]) => (
-              <div className="bk-act" key={t}>
-                {t}
-                <span className="bk-chips">
-                  {tags.map((f) => (
-                    <i key={f.k} style={{ '--c': 'var(--t-' + f.k + ')' }}>
-                      {f.n}
-                    </i>
-                  ))}
-                </span>
-              </div>
-            ))}
+          <div className="bk-wp" aria-label="One action from a plan, with what it counts towards">
+            <p className="bk-wp-h">One action, as it appears in your plan</p>
+            <p className="bk-wp-t">Turn on multi-factor authentication for email and cloud services</p>
+            <dl>
+              <div><dt>UK GDPR</dt><dd>Security of processing (Art. 32)</dd></div>
+              <div><dt>NDPA</dt><dd>Security of personal data</dd></div>
+              <div><dt>Cyber Essentials</dt><dd>User access control</dd></div>
+              <div><dt>ISO 27001</dt><dd>Annex A 8.5 Secure authentication</dd></div>
+            </dl>
+            <p className="bk-wp-e">Evidence: screenshot or report showing MFA enforced for all users.</p>
           </div>
           <p className="bk-aud">
             Auditor or consultant?{' '}

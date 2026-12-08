@@ -73,21 +73,11 @@ export default function Overview({ state, onBack }) {
         </p>
       </header>
 
-      <section className="ov-grid" aria-label="Summary">
-        <div className="ov-card">
-          <strong>{pct}%</strong>
-          <span>of your plan is done</span>
-          <Bar done={done.length} total={counted.length} />
-        </div>
-        <div className="ov-card">
-          <strong>{flags.length}</strong>
-          <span>{flags.length === 1 ? 'thing needs attention' : 'things need attention'}</span>
-        </div>
-        <div className="ov-card">
-          <strong>{rc('High')}</strong>
-          <span>open high risks ({openRisks.length} open in all)</span>
-        </div>
-      </section>
+      <p className="ov-sentence">
+        {pct}% of the plan is done.{' '}
+        {flags.length === 0 ? 'Nothing is flagged.' : flags.length === 1 ? 'One thing needs attention.' : flags.length + ' things need attention.'}{' '}
+        {rc('High') === 0 ? 'No open high risks.' : (rc('High') === 1 ? 'One open high risk' : rc('High') + ' open high risks') + ' (' + openRisks.length + ' open in all).'}
+      </p>
 
       <section aria-labelledby="ov-f">
         <h2 id="ov-f">What needs attention</h2>

@@ -1261,7 +1261,7 @@ button.bk-front{ appearance: none; -webkit-appearance: none; border: 0; margin: 
 @media (max-width: 760px){
   .bk-book{ --w: min(100%, 440px); aspect-ratio: auto; transform: none; grid-template-columns: 1fr; }
   .bk-pg{ grid-column: 1; width: auto; border-radius: 4px 10px 10px 4px; }
-  .bk-back, .bk-sample{ display: none; }
+  .bk-back, .bk-sample, .bk-wp{ display: none; }
   .bk-cover{ width: 100%; }
   .bk.is-open .bk-cover{ transform: rotateY(-165deg); opacity: 0; pointer-events: none; transition: transform 1.2s cubic-bezier(.65,.05,.25,1), opacity .35s .85s; }
   .bk-ribbon{ right: 12%; }
@@ -1417,3 +1417,22 @@ button.bk-front{ appearance: none; -webkit-appearance: none; border: 0; margin: 
 .opt .opt-h{font:500 .75rem var(--font-mono,monospace);color:var(--muted);white-space:nowrap}
 .opt.on .opt-h{color:var(--fg)}
 @media (max-width:420px){.opt .opt-h{white-space:normal;text-align:right;max-width:6.5rem}}
+
+/* v44: workpaper-style hero example and ledger-style overview */
+.bk-wp{ margin-top: .9rem; border-top: 2px solid var(--fg); border-bottom: 1px solid var(--line); padding: .5rem 0 .55rem; }
+.bk-wp p{ margin: 0; max-width: none; }
+.bk-wp-h{ font: 500 .62rem/1.2 'IBM Plex Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.bk-wp-t{ margin-top: .3rem !important; font: 700 clamp(.78rem, 1.3vw, .92rem)/1.25 'Bricolage Grotesque', Georgia, serif; }
+.bk-wp dl{ margin: .45rem 0 0; display: grid; }
+.bk-wp dl div{ display: grid; grid-template-columns: 7.6rem 1fr; gap: .6rem; padding: .22rem 0; border-top: 1px solid var(--line); font-size: clamp(.66rem, 1.15vw, .78rem); }
+.bk-wp dt{ font: 500 .66rem/1.4 'IBM Plex Mono', monospace; color: var(--muted); }
+.bk-wp dd{ margin: 0; }
+.bk-wp-e{ margin-top: .4rem !important; font-size: .68rem; color: var(--muted); font-style: italic; }
+.ov-sentence{ font: 600 clamp(1.15rem, 2.6vw, 1.45rem)/1.4 'Bricolage Grotesque', Georgia, serif; max-width: 44ch; margin: 1.5rem 0 1.75rem; }
+.ov-flags{ gap: 0 !important; border-top: 2px solid var(--fg); }
+.ov-flags li{ background: none !important; border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; padding: .8rem 0 !important; }
+.ov-rows{ gap: 0 !important; border-top: 2px solid var(--fg); }
+.ov-rows li{ padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.ov-bar{ height: 3px; border-radius: 0; border: 0; background: var(--line); }
+.ov-bar div{ border-radius: 0; }
+.ov-rows em{ font-family: 'IBM Plex Mono', monospace; }
