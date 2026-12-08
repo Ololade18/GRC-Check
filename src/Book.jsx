@@ -10,15 +10,23 @@ function prefersReducedMotion() {
   }
 }
 
+const WP = [
+  ['UK GDPR', 'Security of processing (Art. 32)'],
+  ['NDPA', 'Security of personal data'],
+  ['Cyber Essentials', 'User access control'],
+  ['ISO 27001', 'Annex A 8.5 Secure authentication'],
+];
 const FW = [
   { k: 'ukgdpr', n: 'UK GDPR' },
+  { k: 'eugdpr', n: 'EU GDPR' },
   { k: 'ndpa', n: 'Nigeria Data Protection Act' },
   { k: 'ce', n: 'Cyber Essentials' },
   { k: 'iso27001', n: 'ISO 27001' },
   { k: 'iso42001', n: 'ISO 42001' },
 ];
 
-export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onPolicies, onAuditor }) {
+export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onPolicies, onAuditor, onSample }) {
+  const [done, setDone] = useState(false);
   const [open, setOpen] = useState(() => prefersReducedMotion());
   const coverRef = useRef(null);
   const pageRef = useRef(null);
@@ -166,17 +174,34 @@ export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onP
               </div>
             </li>
           </ol>
-          <div className="bk-wp" aria-label="One action from a plan, with what it counts towards">
+          <div className={'bk-wp' + (done ? ' is-done' : '')} aria-label="One action from a plan, with what it counts towards">
             <p className="bk-wp-h">One action, as it appears in your plan</p>
-            <p className="bk-wp-t">Turn on multi-factor authentication for email and cloud services</p>
+            <div className="bk-wp-row">
+              <p className="bk-wp-t">Turn on multi-factor authentication for email and cloud services</p>
+              <button type="button" role="switch" aria-checked={done} className="bk-sw" onClick={() => setDone((v) => !v)}>
+                <span className="bk-sw-k" aria-hidden="true" />
+                <span className="bk-sw-l">{done ? 'Done' : 'Mark done'}</span>
+              </button>
+            </div>
             <dl>
-              <div><dt>UK GDPR</dt><dd>Security of processing (Art. 32)</dd></div>
-              <div><dt>NDPA</dt><dd>Security of personal data</dd></div>
-              <div><dt>Cyber Essentials</dt><dd>User access control</dd></div>
-              <div><dt>ISO 27001</dt><dd>Annex A 8.5 Secure authentication</dd></div>
+              {WP.map(([n, c], i) => (
+                <div key={n} style={{ '--i': i }}>
+                  <dt>{n}</dt>
+                  <dd>{c}</dd>
+                  <span className="bk-tk" aria-hidden="true">{done ? '\u2713' : ''}</span>
+                </div>
+              ))}
             </dl>
-            <p className="bk-wp-e">Evidence: screenshot or report showing MFA enforced for all users.</p>
+            <p className="bk-wp-e" aria-live="polite">
+              {done ? 'Done once. Counted towards four frameworks.' : 'Evidence: screenshot or report showing MFA enforced for all users.'}
+            </p>
           </div>
+          <p className="bk-aud">
+            Want to see a finished plan first?{' '}
+            <button type="button" className="bk-link" onClick={onSample}>
+              Try the sample plan
+            </button>
+          </p>
           <p className="bk-aud">
             Auditor or consultant?{' '}
             <button type="button" className="bk-link" onClick={onAuditor}>
@@ -225,13 +250,14 @@ export default function Book({ onStart, onResume, hasAnswers, onHow, onPlan, onP
             <p className="bk-eyebrow">The idea</p>
             <h2>One piece of work, many names.</h2>
             <div className="bk-fan">
-              <svg viewBox="0 0 100 500" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M0 250H28" stroke="var(--fg)" />
-                <path d="M28 250C62 250 62 50 100 50" stroke="var(--t-ukgdpr)" />
-                <path d="M28 250C62 250 62 150 100 150" stroke="var(--t-ndpa)" />
-                <path d="M28 250H100" stroke="var(--t-ce)" />
-                <path d="M28 250C62 250 62 350 100 350" stroke="var(--t-iso27001)" />
-                <path d="M28 250C62 250 62 450 100 450" stroke="var(--t-iso42001)" />
+              <svg viewBox="0 0 100 600" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 300H28" stroke="var(--fg)" />
+                <path d="M28 300C62 300 62 50 100 50" stroke="var(--t-ukgdpr)" />
+                <path d="M28 300C62 300 62 150 100 150" stroke="var(--t-eugdpr)" />
+                <path d="M28 300C62 300 62 250 100 250" stroke="var(--t-ndpa)" />
+                <path d="M28 300C62 300 62 350 100 350" stroke="var(--t-ce)" />
+                <path d="M28 300C62 300 62 450 100 450" stroke="var(--t-iso27001)" />
+                <path d="M28 300C62 300 62 550 100 550" stroke="var(--t-iso42001)" />
               </svg>
               <ul>
                 {FW.map((f) => (

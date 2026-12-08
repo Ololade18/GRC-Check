@@ -2,7 +2,7 @@ import React from 'react';
 import Book from './Book.jsx';
 
 // Front page. Shown before the questions. Start buttons open the intake.
-export default function Landing({ onStart, hasAnswers, onResume }) {
+export default function Landing({ onStart, hasAnswers, onResume, onSample }) {
   // The front page always shows all the frameworks, whatever was saved from an earlier visit.
   const uk = true;
   const ng = true;
@@ -57,6 +57,7 @@ export default function Landing({ onStart, hasAnswers, onResume }) {
             onStart={onStart}
             onResume={onResume}
             onHow={go('how')}
+            onSample={onSample}
             onPlan={go('get')}
             onPolicies={() => {
               window.location.hash = '#policies';

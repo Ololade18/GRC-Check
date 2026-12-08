@@ -11,14 +11,14 @@
 
 
 :root {
-  --bg: #1d0c13;
-  --surface: #2a131c;
-  --surface-2: #371a26;
-  --line: rgba(240, 226, 232, 0.16);
-  --fg: #f3ece6;
-  --muted: #c2adb2;
-  --gold: #a9c9a4; --wine: #9B2C52; --wine-ink: #e8a3b8; --on-wine: #FFFFFF;
-  --on-gold: #10200f;
+  --bg: #151A13;
+  --surface: #1E241B;
+  --surface-2: #283023;
+  --line: rgba(232, 238, 220, 0.16);
+  --fg: #EEF0E6;
+  --muted: #A7AE9B;
+  --gold: #D3E25C; --lime: #D3E25C; --on-lime: #1A2010; --wine: #8A2745; --wine-ink: #e8a3b8; --on-wine: #FFFFFF;
+  --on-gold: #1A2010;
   --brick: #F4707D;
   --good: #5CC59A;
   --focus: #8DB8FF;
@@ -29,16 +29,16 @@
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg: #f1f2ec; --surface: #fbfcf8; --surface-2: #e6e9dd;
-    --line: rgba(74, 28, 44, 0.16); --fg: #2a1118; --muted: #6a5a5d;
-    --gold: #6e1b34; --wine: #6e1b34; --wine-ink: #6e1b34; --on-wine: #FFFFFF; --on-gold: #FFFFFF; --brick: #C2273D; --good: #2F7D55; --focus: #2B5FAE;
+    --bg: #EFF0E8; --surface: #F8F8F3; --surface-2: #E3E5DA;
+    --line: rgba(46, 54, 34, 0.16); --fg: #1F2419; --muted: #5E6455;
+    --gold: #5E1B2E; --lime: #D3E25C; --on-lime: #1A2010; --wine: #5E1B2E; --wine-ink: #5E1B2E; --on-wine: #FFFFFF; --on-gold: #FFFFFF; --brick: #C2273D; --good: #2F7D55; --focus: #2B5FAE;
     color-scheme: light;
   }
 }
 :root[data-theme="light"] {
-  --bg: #f1f2ec; --surface: #fbfcf8; --surface-2: #e6e9dd;
-  --line: rgba(74, 28, 44, 0.16); --fg: #2a1118; --muted: #6a5a5d;
-  --gold: #6e1b34; --wine: #6e1b34; --wine-ink: #6e1b34; --on-wine: #FFFFFF; --on-gold: #FFFFFF; --brick: #C2273D; --good: #2F7D55; --focus: #2B5FAE;
+  --bg: #EFF0E8; --surface: #F8F8F3; --surface-2: #E3E5DA;
+  --line: rgba(46, 54, 34, 0.16); --fg: #1F2419; --muted: #5E6455;
+  --gold: #5E1B2E; --lime: #D3E25C; --on-lime: #1A2010; --wine: #5E1B2E; --wine-ink: #5E1B2E; --on-wine: #FFFFFF; --on-gold: #FFFFFF; --brick: #C2273D; --good: #2F7D55; --focus: #2B5FAE;
   color-scheme: light;
 }
 
@@ -171,7 +171,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .nav .lbl { font: 500 .75rem var(--font-mono); color: var(--muted); letter-spacing: .04em; margin-right: .3rem; }
 .nav a { color: var(--fg); text-decoration: none; border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: .25rem .8rem; font-size: .875rem; }
 .nav a:hover { border-color: var(--gold); }
-.nav a[aria-current="page"] { background: var(--gold); color: var(--on-gold); border-color: var(--gold); font-weight: 600; }
+.nav a[aria-current="page"] { background: var(--lime); color: var(--on-lime); border-color: var(--lime); font-weight: 600; }
 .nav a:focus-visible, .xlink a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .xlink { margin: 0; color: var(--muted); font-size: .9375rem; }
 .xlink a { color: var(--gold); }

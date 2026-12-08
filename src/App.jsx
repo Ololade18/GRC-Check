@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { sampleState } from './sample.js';
 import {
   FRAMEWORKS,
   QUESTIONS,
@@ -875,6 +876,25 @@ export default function App() {
   const [state, setState] = useState(load);
   const [theme, toggleTheme] = useTheme();
   const [hash, setHash] = useState(() => window.location.hash);
+  const [sample, setSample] = useState(false);
+  const stash = useRef(null);
+
+  // Sample mode: the visitor's own saved plan is set aside and nothing from the sample is written to storage.
+  const startSample = () => {
+    stash.current = state;
+    setSample(true);
+    setState(sampleState());
+  };
+  const leaveSample = (fresh) => {
+    const back = stash.current || { a: {}, d: {}, t: {}, r: {}, step: 'intro', qi: 0 };
+    stash.current = null;
+    setSample(false);
+    setState(fresh ? { a: {}, d: {}, t: {}, r: {}, step: 'intake', qi: 0 } : { ...back, step: back.step === 'plan' || back.step === 'intake' ? back.step : 'intro' });
+    if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      setHash('');
+    }
+  };
 
   useEffect(() => {
     const h = () => setHash(window.location.hash);
@@ -883,8 +903,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    save(state);
-  }, [state]);
+    if (!sample) save(state);
+  }, [state, sample]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -941,11 +961,24 @@ export default function App() {
       <Landing
         region={state.a && state.a.region}
         hasAnswers={hasAnswers}
-        onStart={() => setState({ a: {}, d: {}, t: {}, r: {}, step: 'intake', qi: 0 })}
+        onSample={startSample}
+        onStart={() => (sample ? leaveSample(true) : setState({ a: {}, d: {}, t: {}, r: {}, step: 'intake', qi: 0 }))}
         onResume={() => setState((s) => ({ ...s, step: complete ? 'plan' : 'intake' }))}
       />
     );
   }
+
+  const sampleBar = sample ? (
+    <div className="sample-bar" role="status">
+      <p>
+        <strong>Sample plan.</strong> This is an imaginary UK business with 50 to 249 people. Nothing you change here is saved.
+      </p>
+      <span>
+        <button type="button" className="btn primary" onClick={() => leaveSample(true)}>Start my own plan</button>
+        <button type="button" className="btn" onClick={() => leaveSample(false)}>Leave the sample</button>
+      </span>
+    </div>
+  ) : null;
 
   if (landing) {
     return (
@@ -955,6 +988,7 @@ export default function App() {
             <Nav theme={theme} onTheme={toggleTheme} page="start" onHome={goHome} />
           </div>
         </header>
+        {sampleBar}
         <main>{view}</main>
       </div>
     );
@@ -967,6 +1001,7 @@ export default function App() {
           <Nav theme={theme} onTheme={toggleTheme} page={termsView ? 'terms' : docsView ? 'docs' : risksView ? 'risks' : overviewView ? 'overview' : auditorView ? 'auditor' : 'start'} onHome={goHome} />
         </div>
       </header>
+      {sampleBar}
       <div className="wrap">
         <main>{view}</main>
       </div>
