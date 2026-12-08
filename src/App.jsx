@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { sampleState } from './sample.js';
+import { ownerOf, evidenceList, hasEvidence } from './track.js';
+import Evidence from './Evidence.jsx';
 import {
   FRAMEWORKS,
   QUESTIONS,
@@ -119,6 +121,7 @@ function Nav({ theme, onTheme, page, onHome }) {
       label: 'My plan',
       items: [
         ['/#overview', 'Readiness overview', page === 'overview'],
+        ['/#evidence', 'Evidence log', page === 'evidence'],
         ['/#risks', 'Risk register', page === 'risks'],
         ['/#policies', 'Policy generator', page === 'docs'],
       ],
@@ -388,8 +391,11 @@ const STATUSES = [
 ];
 const statusLabel = (v) => (STATUSES.find((x) => x[0] === v) || STATUSES[0])[1];
 
-function ActionItem({ item, done, onToggle, existing, vis, status, tnote, tdate, tev, trv, onStatus, onNote, onField }) {
+function ActionItem({ item, done, onToggle, existing, vis, status, tnote, tdate, tev, trv, towner, tevl, onStatus, onNote, onField, onEvl }) {
   const mapped = vis.filter((f) => item.fw[f.id]);
+  const owner = (towner || '').trim() || item.owner;
+  const evl = tevl || [];
+  const setEvl = (i, k, v) => onEvl(evl.map((e, j) => (j === i ? { ...e, [k]: v } : e)));
   return (
     <li className={'act' + (done ? ' done' : '')}>
       <div className="act-top">
@@ -411,7 +417,8 @@ function ActionItem({ item, done, onToggle, existing, vis, status, tnote, tdate,
               ))}
               {status && status !== 'todo' && status !== 'done' && <span className={'chip st st-' + status}>{statusLabel(status)}</span>}
               <span className="chip">{item.effort}</span>
-              <span className="chip">{item.owner}</span>
+              <span className="chip">{owner}</span>
+              {evl.length > 0 && <span className="chip">{evl.length} evidence</span>}
               {existing && <span className="chip have">You have this: review it</span>}
               {mapped.map((f) => (
                 <FwTag key={f.id} id={f.id} />
@@ -460,8 +467,12 @@ function ActionItem({ item, done, onToggle, existing, vis, status, tnote, tdate,
                   ))}
                 </select>
               </label>
+              <label>
+                <span>Owner</span>
+                <input type="text" value={towner || ''} placeholder={item.owner} maxLength={100} onChange={(e) => onField('o', e.target.value)} />
+              </label>
               <label className="trk-n">
-                <span>Your note (owner, date, link to evidence)</span>
+                <span>Your note</span>
                 <textarea rows={2} value={tnote || ''} onChange={(e) => onNote(e.target.value)} />
               </label>
               <div className="trk-dates">
@@ -473,6 +484,37 @@ function ActionItem({ item, done, onToggle, existing, vis, status, tnote, tdate,
                   <span>Review by</span>
                   <input type="date" value={trv || ''} onChange={(e) => onField('rv', e.target.value)} />
                 </label>
+              </div>
+              <div className="evl">
+                <h5>Evidence log</h5>
+                <p className="evl-h">Record what the evidence is and where to find it. Keep the file itself in your own storage: ÌLÀNÀ stores only these notes, in your browser.</p>
+                {evl.map((e, i) => (
+                  <fieldset key={i} className="evl-e">
+                    <legend className="sr">Evidence {i + 1}</legend>
+                    <label>
+                      <span>What it is</span>
+                      <input type="text" value={e.w} maxLength={200} placeholder="e.g. Screenshot of MFA enforcement report" onChange={(ev) => setEvl(i, 'w', ev.target.value)} />
+                    </label>
+                    <label>
+                      <span>Where it lives</span>
+                      <input type="text" value={e.l} maxLength={300} placeholder="e.g. SharePoint, Security, Evidence folder" onChange={(ev) => setEvl(i, 'l', ev.target.value)} />
+                    </label>
+                    <label>
+                      <span>Held by</span>
+                      <input type="text" value={e.by} maxLength={100} onChange={(ev) => setEvl(i, 'by', ev.target.value)} />
+                    </label>
+                    <label>
+                      <span>Last checked</span>
+                      <input type="date" value={e.at} onChange={(ev) => setEvl(i, 'at', ev.target.value)} />
+                    </label>
+                    <button type="button" className="btn evl-x" onClick={() => onEvl(evl.filter((_, j) => j !== i))}>
+                      Remove
+                    </button>
+                  </fieldset>
+                ))}
+                <button type="button" className="btn" disabled={evl.length >= 30} onClick={() => onEvl([...evl, { w: '', l: '', by: '', at: new Date().toISOString().slice(0, 10) }])}>
+                  Add evidence
+                </button>
               </div>
               {tdate && <p className="trk-d">Status last changed {tdate}</p>}
             </div>
@@ -504,6 +546,8 @@ const has_uk = (a) => Array.isArray(a.region) && a.region.includes('uk');
 
 function Plan({ state, setState, onEdit }) {
   const [filter, setFilter] = useState('all');
+  const [ownerF, setOwnerF] = useState('all');
+  const [statusF, setStatusF] = useState('all');
   const [armed, setArmed] = useState(false);
   const [note, setNote] = useState('');
   const [fallback, setFallback] = useState('');
@@ -527,7 +571,10 @@ function Plan({ state, setState, onEdit }) {
   const have = Array.isArray(a.policies) ? a.policies : [];
   const covered = (x) => Array.isArray(x.covers) && x.covers.some((c) => have.includes(c));
   const isVerify = (x) => large && (x.basic || covered(x));
-  const shown = filter === 'all' ? plan : plan.filter((x) => x.fw[filter]);
+  const statusOf = (x) => (state.d[x.id] ? 'done' : (T[x.id] && T[x.id].s) || 'todo');
+  const owners = Array.from(new Set(plan.map((x) => ownerOf(x, T[x.id])))).sort((p, q) => p.localeCompare(q));
+  const ownerFx = owners.includes(ownerF) ? ownerF : 'all';
+  const shown = plan.filter((x) => (filter === 'all' || x.fw[filter]) && (ownerFx === 'all' || ownerOf(x, T[x.id]) === ownerFx) && (statusF === 'all' || statusOf(x) === statusF));
   const verifyItems = shown.filter(isVerify);
   const buildItems = shown.filter((x) => !isVerify(x));
 
@@ -547,6 +594,9 @@ function Plan({ state, setState, onEdit }) {
     tdate: T[x.id] && T[x.id].at,
     tev: T[x.id] && T[x.id].ev,
     trv: T[x.id] && T[x.id].rv,
+    towner: T[x.id] && T[x.id].o,
+    tevl: evidenceList(T[x.id]),
+    onEvl: (list) => setField(x.id, 'evl', list),
     onField: (k, v) => setField(x.id, k, v),
     onStatus: (v) => setStatus(x.id, v),
     onNote: (v) => setTNote(x.id, v),
@@ -594,7 +644,7 @@ function Plan({ state, setState, onEdit }) {
       lines.push(p.title.toUpperCase());
       plan
         .filter((x) => x.phase === p.id)
-        .forEach((x) => lines.push((state.d[x.id] ? '[x] ' : isNa(x.id) ? '[-] ' : '[ ] ') + x.title + ' (' + x.owner + ', ' + x.effort.toLowerCase() + '; ' + x.basis.badges.map((b) => b.label).join(' and ').toLowerCase() + ')'));
+        .forEach((x) => lines.push((state.d[x.id] ? '[x] ' : isNa(x.id) ? '[-] ' : '[ ] ') + x.title + ' (' + ownerOf(x, T[x.id]) + ', ' + x.effort.toLowerCase() + '; ' + x.basis.badges.map((b) => b.label).join(' and ').toLowerCase() + ')'));
       lines.push('');
     });
     lines.push('Guidance only, not legal advice.');
@@ -602,18 +652,19 @@ function Plan({ state, setState, onEdit }) {
   };
 
   const csv = () => {
-    const head = ['Phase', 'Action', 'Effort', 'Suggested owner', 'Status', 'Your note', 'Status last changed', 'Evidence dated', 'Review by', 'Why it is needed', 'If you do not do it', 'Evidence to keep', ...vis.map((f) => f.short)];
+    const head = ['Phase', 'Action', 'Effort', 'Owner', 'Status', 'Your note', 'Status last changed', 'Evidence dated', 'Review by', 'Evidence log', 'Why it is needed', 'If you do not do it', 'Evidence to keep', ...vis.map((f) => f.short)];
     const rows = plan.map((x) =>
       [
         PHASES.find((p) => p.id === x.phase).title,
         x.title,
         x.effort,
-        x.owner,
+        ownerOf(x, T[x.id]),
         statusLabel(state.d[x.id] ? 'done' : (T[x.id] && T[x.id].s) || 'todo'),
         (T[x.id] && T[x.id].n) || '',
         (T[x.id] && T[x.id].at) || '',
         (T[x.id] && T[x.id].ev) || '',
         (T[x.id] && T[x.id].rv) || '',
+        evidenceList(T[x.id]).map((e) => [e.w, e.l && 'at ' + e.l, e.by && 'held by ' + e.by, e.at && 'checked ' + e.at].filter(Boolean).join(', ')).join(' | '),
         x.basis.badges.map((b) => b.label).join(' and '),
         x.basis.risk,
         x.evidence,
@@ -763,6 +814,38 @@ function Plan({ state, setState, onEdit }) {
               {f.short}
             </button>
           ))}
+        </div>
+        <div className="filters2">
+          <label>
+            <span>Owner</span>
+            <select value={ownerFx} onChange={(e) => setOwnerF(e.target.value)}>
+              <option value="all">Everyone</option>
+              {owners.map((o) => (
+                <option key={o} value={o}>
+                  {o}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>Status</span>
+            <select value={statusF} onChange={(e) => setStatusF(e.target.value)}>
+              <option value="all">Any status</option>
+              {STATUSES.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          {(ownerFx !== 'all' || statusF !== 'all' || filter !== 'all') && (
+            <button type="button" className="btn" onClick={() => { setOwnerF('all'); setStatusF('all'); setFilter('all'); }}>
+              Clear filters
+            </button>
+          )}
+          <p className="filters2-n" role="status">
+            Showing {shown.length} of {plan.length} actions.
+          </p>
         </div>
 
         {PHASES.map((p) => {
@@ -922,6 +1005,7 @@ export default function App() {
   const risksView = hash === '#risks';
   const overviewView = hash === '#overview';
   const auditorView = hash === '#auditor';
+  const evidenceView = hash === '#evidence';
   const goHome = () => setState((s) => ({ ...s, step: 'intro' }));
 
   const leaveDocs = () => {
@@ -935,6 +1019,8 @@ export default function App() {
     view = <Terms onBack={leaveDocs} />;
   } else if (auditorView) {
     view = <Auditor migrate={migrate} onBack={leaveDocs} />;
+  } else if (evidenceView) {
+    view = <Evidence state={state} onBack={leaveDocs} />;
   } else if (overviewView) {
     view = <Overview state={state} onBack={leaveDocs} />;
   } else if (risksView) {
@@ -998,7 +1084,7 @@ export default function App() {
     <>
       <header className="topbar">
         <div className="topbar-in">
-          <Nav theme={theme} onTheme={toggleTheme} page={termsView ? 'terms' : docsView ? 'docs' : risksView ? 'risks' : overviewView ? 'overview' : auditorView ? 'auditor' : 'start'} onHome={goHome} />
+          <Nav theme={theme} onTheme={toggleTheme} page={termsView ? 'terms' : docsView ? 'docs' : risksView ? 'risks' : evidenceView ? 'evidence' : overviewView ? 'overview' : auditorView ? 'auditor' : 'start'} onHome={goHome} />
         </div>
       </header>
       {sampleBar}

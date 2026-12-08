@@ -36,8 +36,8 @@
   --wine-ink: #5E1B2E;
   --on-wine: #FFFFFF;
     --on-gold: #ffffff;
-  --lime: #D3E25C;
-  --on-lime: #1A2010;
+  --lime: #3F4A2B;
+  --on-lime: #F6F7EF;
     --brick: #c2273d;
     --good: #2f7d55;
     --focus: #2b5fae;
@@ -62,8 +62,8 @@
   --wine-ink: #5E1B2E;
   --on-wine: #FFFFFF;
   --on-gold: #ffffff;
-  --lime: #D3E25C;
-  --on-lime: #1A2010;
+  --lime: #3F4A2B;
+  --on-lime: #F6F7EF;
   --brick: #c2273d;
   --good: #2f7d55;
   --focus: #2b5fae;
@@ -1475,3 +1475,26 @@ button.bk-front{ appearance: none; -webkit-appearance: none; border: 0; margin: 
 .sample-bar .btn.primary{ background: var(--on-lime); color: var(--lime); border-color: var(--on-lime); }
 .nav .navtools.current .toolbtn { background: var(--lime); border-color: var(--lime); color: var(--on-lime); }
 .bk-aud{ margin-top: .6rem; }
+
+/* v46: owners, evidence log, residual risk */
+.trk .evl{ grid-column: 1 / -1; margin-top: .6rem; }
+.evl h5{ margin: 0 0 .25rem; font: 600 .78rem/1.3 'IBM Plex Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.evl-h{ margin: 0 0 .6rem; max-width: none; font-size: .82rem; color: var(--muted); }
+.evl-e{ border: 0; border-top: 1px solid var(--line); padding: .7rem 0 .2rem; margin: 0 0 .5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .6rem; min-width: 0; }
+.evl-e label{ display: grid; gap: .2rem; min-width: 0; font-size: .8rem; }
+.evl-e input{ width: 100%; min-width: 0; }
+.evl-x{ align-self: end; justify-self: start; }
+.sr{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.filters2{ display: flex; flex-wrap: wrap; align-items: end; gap: .6rem 1rem; margin: .8rem 0 1.2rem; }
+.filters2 label{ display: grid; gap: .2rem; font-size: .8rem; min-width: 0; }
+.filters2 select{ min-width: 9rem; max-width: 100%; }
+.filters2-n{ margin: 0; max-width: none; font-size: .82rem; color: var(--muted); align-self: center; }
+.evl-list{ list-style: none; margin: .5rem 0 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+.evl-list li{ display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: .3rem .8rem; padding: .5rem 0; border-bottom: 1px solid var(--line); font-size: .85rem; max-width: none; }
+.evl-list li span{ color: var(--muted); }
+@media (max-width: 640px){ .evl-list li{ grid-template-columns: 1fr; } }
+.aud-ev{ display: block; }
+.risk-res{ margin: .25rem 0 0; max-width: none; font-size: .9rem; }
+.risk-res .rb{ margin-left: .25rem; }
+.trk input[type=text], .evl-e input[type=text], .evl-e input[type=date], .filters2 select{ font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .65rem; max-width: 100%; box-sizing: border-box; min-width: 0; }
+.evidence .toolbar, .risks .toolbar{ margin-top: 1.4rem; }

@@ -1,3 +1,4 @@
+import { hasEvidence } from './track.js';
 import React, { useMemo } from 'react';
 import { PHASES, assessFrameworks, buildPlan, visibleFrameworks } from './data.js';
 import { riskRows, riskBand } from './Risks.jsx';
@@ -38,9 +39,9 @@ export default function Overview({ state, onBack }) {
     if (t.s === 'blocked') flags.push({ k: 'Blocked', x, text: t.n || 'No note yet on what is blocking it.' });
     if (t.rv && t.rv < today) flags.push({ k: 'Review overdue', x, text: 'Review was due ' + fmt(t.rv) + '.' });
     else if (t.rv && t.rv <= soon) flags.push({ k: 'Review due soon', x, text: 'Review due ' + fmt(t.rv) + '.' });
-    if (state.d[x.id] && !t.ev) flags.push({ k: 'No evidence date', x, text: 'Marked done, but no dated evidence recorded. An auditor will ask for it.' });
+    if (state.d[x.id] && !hasEvidence(t)) flags.push({ k: 'No evidence', x, text: 'Marked done, but no evidence recorded. An auditor will ask for it. Log it in the action or on the evidence log page.' });
   });
-  const order = ['Blocked', 'Review overdue', 'Review due soon', 'No evidence date'];
+  const order = ['Blocked', 'Review overdue', 'Review due soon', 'No evidence'];
   flags.sort((a, b) => order.indexOf(a.k) - order.indexOf(b.k));
 
   const byFw = vis.map((f) => {

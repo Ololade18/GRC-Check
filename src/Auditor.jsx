@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { PHASES, buildPlan, visibleFrameworks } from './data.js';
 import { riskRows, riskBand } from './Risks.jsx';
+import { ownerOf, evidenceList, hasEvidence } from './track.js';
 
 const DAY = 86400000;
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -66,15 +67,15 @@ export default function Auditor({ migrate, onBack }) {
       if (status === 'blocked') flags.push('Blocked');
       if (t.rv && t.rv < today) flags.push('Review overdue');
       else if (t.rv && t.rv <= soon) flags.push('Review due soon');
-      if (status === 'done' && !t.ev) flags.push('No evidence date');
-      return { x, status, note: t.n || '', ev: t.ev || '', rv: t.rv || '', changed: t.at || '', flags };
+      if (status === 'done' && !hasEvidence(t)) flags.push('No evidence');
+      return { x, status, note: t.n || '', ev: t.ev || '', rv: t.rv || '', changed: t.at || '', owner: ownerOf(x, t), evl: evidenceList(t), flags };
     });
     const counted = rows.filter((r) => r.status !== 'na');
     const risks = riskRows({ a: file.a, d: file.d, t: file.t, r: file.r });
     const qs = [];
     rows.forEach((r) => {
       if (r.status === 'blocked') qs.push('"' + r.x.title + '" is blocked. What is blocking it, who owns the decision, and by when?');
-      if (r.flags.includes('No evidence date')) qs.push('"' + r.x.title + '" is marked done. Please show the dated evidence (' + r.x.evidence.replace(/\.$/, '') + ').');
+      if (r.flags.includes('No evidence')) qs.push('"' + r.x.title + '" is marked done. Please show the evidence and where it is kept (' + r.x.evidence.replace(/\.$/, '') + ').');
       if (r.flags.includes('Review overdue')) qs.push('"' + r.x.title + '" was due for review on ' + fmt(r.rv) + '. Has it been reviewed, and what changed?');
     });
     risks.filter((q) => q.treat === 'Accept' && !q.done).forEach((q) => qs.push('The risk "' + q.x.basis.risk.split('. ')[0].replace(/\.$/, '') + '" is accepted. Who approved that, when, and where is it recorded?'));
@@ -99,12 +100,12 @@ export default function Auditor({ migrate, onBack }) {
 
   const download = () => {
     try {
-      const head = ['Phase', 'Action', 'Status', 'Evidence expected', 'Evidence dated', 'Review by', 'Client note', 'Flags', ...vis.map((f) => f.short)];
+      const head = ['Phase', 'Action', 'Status', 'Owner', 'Evidence expected', 'Evidence dated', 'Evidence log', 'Review by', 'Client note', 'Flags', ...vis.map((f) => f.short)];
       const lines = pack.rows.map((r) =>
-        [PHASES.find((p) => p.id === r.x.phase)?.title || r.x.phase, r.x.title, ST[r.status], r.x.evidence, r.ev, r.rv, r.note, r.flags.join('; '), ...vis.map((f) => r.x.fw[f.id] || '')].map(csvCell).join(',')
+        [PHASES.find((p) => p.id === r.x.phase)?.title || r.x.phase, r.x.title, ST[r.status], r.owner, r.x.evidence, r.ev, r.evl.map((e) => [e.w, e.l && 'at ' + e.l, e.by && 'held by ' + e.by, e.at && 'checked ' + e.at].filter(Boolean).join(', ')).join(' | '), r.rv, r.note, r.flags.join('; '), ...vis.map((f) => r.x.fw[f.id] || '')].map(csvCell).join(',')
       );
-      const rhead = ['Risk', 'Linked action', 'Rating', 'Treatment', 'Owner', 'Action status'];
-      const rlines = pack.risks.map((q) => [q.x.basis.risk, q.x.title, riskBand(q.score), q.treat, q.owner, q.status].map(csvCell).join(','));
+      const rhead = ['Risk', 'Linked action', 'Rating', 'Residual rating', 'Treatment', 'Owner', 'Action status'];
+      const rlines = pack.risks.map((q) => [q.x.basis.risk, q.x.title, riskBand(q.score), riskBand(q.rscore), q.treat, q.owner, q.status].map(csvCell).join(','));
       const text = '﻿' + [head.map(csvCell).join(','), ...lines, '', rhead.map(csvCell).join(','), ...rlines].join('\r\n');
       const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
       const el = document.createElement('a');
@@ -218,6 +219,22 @@ export default function Auditor({ migrate, onBack }) {
                   <dd>{r.x.evidence}</dd>
                 </div>
                 <div>
+                  <dt>Owner</dt>
+                  <dd>{r.owner}</dd>
+                </div>
+                <div className="aud-wide">
+                  <dt>Evidence log</dt>
+                  <dd>
+                    {r.evl.length === 0
+                      ? 'Nothing logged'
+                      : r.evl.map((e, i) => (
+                          <span key={i} className="aud-ev">
+                            <b>{e.w || 'Untitled'}</b> {e.l ? 'at ' + e.l : ''}{e.by ? ', held by ' + e.by : ''}{e.at ? ', checked ' + fmt(e.at) : ''}
+                          </span>
+                        ))}
+                  </dd>
+                </div>
+                <div>
                   <dt>Evidence dated</dt>
                   <dd>{r.ev ? fmt(r.ev) : 'Not recorded'}</dd>
                 </div>
@@ -265,7 +282,7 @@ export default function Auditor({ migrate, onBack }) {
                 <span className={'rb ' + riskBand(q.score)}>{riskBand(q.score)}</span>
               </div>
               <p className="aud-sub">
-                Treatment: <b>{q.treat}</b>. Owner: {q.owner || 'not set'}. Linked action: {q.x.title} ({q.status}).
+                Residual risk: <b>{riskBand(q.rscore)}</b>. Treatment: <b>{q.treat}</b>. Owner: {q.owner || 'not set'}. Linked action: {q.x.title} ({q.status}).
               </p>
             </li>
           ))}

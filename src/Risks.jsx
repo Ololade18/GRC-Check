@@ -34,8 +34,12 @@ export function riskRows(state) {
       const l = r.l || 2;
       const i = r.i || defaultImpact(x);
       const done = Boolean(state.d[x.id]);
+      // Residual risk is what is left after the treatment. It starts at the same rating until the action is done,
+      // then at Low likelihood. These are assumptions to adjust, not measurements.
+      const rl = r.rl || (done ? 1 : l);
+      const ri = r.ri || i;
       return {
-        x, l, i, score: l * i, treat: r.treat || 'Reduce', owner: r.owner == null ? x.owner : r.owner, done,
+        x, l, i, score: l * i, rl, ri, rscore: rl * ri, treat: r.treat || 'Reduce', owner: r.owner == null ? x.owner : r.owner, done,
         status: done ? 'Action done' : (T[x.id] && T[x.id].s === 'doing' && 'In progress') || (T[x.id] && T[x.id].s === 'blocked' && 'Blocked') || 'Not started',
       };
     })
@@ -61,9 +65,9 @@ export default function Risks({ state, setState, onBack }) {
   const patch = (id, o) => setState((s) => ({ ...s, r: { ...(s.r || {}), [id]: { ...((s.r || {})[id] || {}), ...o } } }));
 
   const csv = () => {
-    const head = ['Risk', 'Linked action', 'Likelihood', 'Impact', 'Rating', 'Treatment', 'Owner', 'Action status', 'Basis'];
+    const head = ['Risk', 'Linked action', 'Likelihood', 'Impact', 'Rating', 'Residual likelihood', 'Residual impact', 'Residual rating', 'Treatment', 'Owner', 'Action status', 'Basis'];
     const lines = rows.map((r) =>
-      [r.x.basis.risk, r.x.title, nameOf(LIKE, r.l), nameOf(HOW, r.i), band(r.score), treatName(r.treat), r.owner, r.status, r.x.basis.badges.map((b) => b.label).join(' and ')].map(csvCell).join(',')
+      [r.x.basis.risk, r.x.title, nameOf(LIKE, r.l), nameOf(HOW, r.i), band(r.score), nameOf(LIKE, r.rl), nameOf(HOW, r.ri), band(r.rscore), treatName(r.treat), r.owner, r.status, r.x.basis.badges.map((b) => b.label).join(' and ')].map(csvCell).join(',')
     );
     return '\ufeff' + [head.map(csvCell).join(','), ...lines].join('\r\n');
   };
@@ -102,8 +106,14 @@ export default function Risks({ state, setState, onBack }) {
       <p className="risk-why">
         <b>{band(r.score)}</b>: likelihood {nameOf(LIKE, r.l).toLowerCase()}, impact {nameOf(HOW, r.i).toLowerCase()}. {why(r)}
       </p>
+      {(r.done || r.rscore !== r.score) && (
+      <p className="risk-res">
+        <b>Residual risk: <span className={'rb ' + band(r.rscore)}>{band(r.rscore)}</span></b> after treatment (likelihood {nameOf(LIKE, r.rl).toLowerCase()}, impact {nameOf(HOW, r.ri).toLowerCase()}).
+        {r.done && !(((state.r || {})[r.x.id] || {}).rl) ? ' This starts at low likelihood because the action is done. Change it if the action only partly reduces the risk.' : ''}
+      </p>
+      )}
       <details className="risk-edit">
-        <summary>Edit rating, treatment and owner</summary>
+        <summary>Edit rating, residual risk, treatment and owner</summary>
         <div className="risk-f">
           <label>
             <span>Likelihood</span>
@@ -112,6 +122,14 @@ export default function Risks({ state, setState, onBack }) {
           <label>
             <span>Impact</span>
             {sel(r.i, (v) => patch(r.x.id, { i: Number(v) }), HOW, 'Impact: ' + r.x.title)}
+          </label>
+          <label>
+            <span>Residual likelihood</span>
+            {sel(r.rl, (v) => patch(r.x.id, { rl: Number(v) }), LIKE, 'Residual likelihood: ' + r.x.title)}
+          </label>
+          <label>
+            <span>Residual impact</span>
+            {sel(r.ri, (v) => patch(r.x.id, { ri: Number(v) }), HOW, 'Residual impact: ' + r.x.title)}
           </label>
           <label>
             <span>Treatment</span>
@@ -143,6 +161,9 @@ export default function Risks({ state, setState, onBack }) {
           <li>The rating (high, moderate or low) starts from two things: whether the action is a legal duty for you, and an assumption that it is moderately likely to happen. Those starting points are the same for everyone, so adjust them where you know better.</li>
           <li>Doing the action in your plan moves its card to the bottom of the page.</li>
           <li>
+            <b>Residual risk</b> is the risk that is left after you have treated it. It starts at the same rating, then drops to low likelihood once the action is done. Adjust it if you think more or less risk remains.
+          </li>
+          <li>
             Treatment is what you decide to do about a risk: <b>Reduce</b> it (do the action), <b>Accept</b> it (live with it and write down why), <b>Transfer</b> it (insure it or pass it to a supplier) or <b>Avoid</b> it (stop the activity).
           </li>
         </ol>
@@ -167,7 +188,7 @@ export default function Risks({ state, setState, onBack }) {
       {closed.length > 0 && (
         <details className="risk-closed">
           <summary>
-            Dealt with ({closed.length}). The action is done, so check the risk is now low.
+            Dealt with ({closed.length}). The action is done, so check the residual risk is now low.
           </summary>
           <ul className="rlist">{closed.map(card)}</ul>
         </details>
